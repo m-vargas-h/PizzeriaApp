@@ -36,6 +36,8 @@ dependencies {
     implementation(libs.androidx.compose.ui.graphics)
     implementation(libs.androidx.compose.ui.tooling.preview)
     implementation(libs.androidx.compose.material3)
+    // Íconos del menú y de la barra superior
+    implementation(libs.androidx.compose.material.icons.core)
     debugImplementation(libs.androidx.compose.ui.tooling)
 
     // ViewModel y LiveData: api porque PizzeriaViewModel (ViewModel) expone un LiveData a MainActivity
