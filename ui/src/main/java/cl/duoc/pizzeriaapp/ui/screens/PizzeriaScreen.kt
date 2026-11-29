@@ -1,15 +1,32 @@
 package cl.duoc.pizzeriaapp.ui.screens
 
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.core.MutableTransitionState
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import cl.duoc.pizzeriaapp.data.EstadoPizzeria
 import cl.duoc.pizzeriaapp.model.Cliente
 import cl.duoc.pizzeriaapp.model.Producto
 import cl.duoc.pizzeriaapp.ui.navigation.Pantalla
+import kotlinx.coroutines.flow.first
+
+// Duración de las transiciones (milisegundos): la salida es más corta para que el cambio se sienta ágil
+private const val DURACION_FADE_IN = 500
+private const val DURACION_FADE_OUT = 300
 
 // Contenedor de pantallas: muestra la pantalla elegida en el menú desplegable de la barra superior
 // Recibe el estado desde MainActivity (que lo observa en el ViewModel); null mientras se cargan los datos
@@ -29,18 +46,41 @@ fun PizzeriaScreen(
         return
     }
 
-    when (pantalla) {
-        Pantalla.INICIO -> InicioScreen(estado = estado, modifier = modifier)
-        Pantalla.CLIENTES -> ClientesScreen(
-            estado = estado,
-            modifier = modifier,
-            onRegistrarCliente = onRegistrarCliente
-        )
-        Pantalla.PRODUCTOS -> ProductosScreen(estado = estado, modifier = modifier)
-        Pantalla.PEDIDOS -> PedidosScreen(
-            estado = estado,
-            modifier = modifier,
-            onCrearPedido = onCrearPedido
-        )
+    // Pantalla que se está dibujando: cambia recién cuando termina el Fade Out de la anterior
+    var pantallaMostrada by rememberSaveable { mutableStateOf(pantalla) }
+
+    // Estado de visibilidad de la animación: parte en false y apunta a true,
+    // así al cargar los datos la pantalla principal aparece con Fade In
+    val visibilidad = remember { MutableTransitionState(false).apply { targetState = true } }
+
+    // Al elegir otra opción del menú: Fade Out -> cambio de pantalla -> Fade In
+    LaunchedEffect(pantalla) {
+        if (pantalla != pantallaMostrada) {
+            visibilidad.targetState = false
+            // Espera a que la animación de salida termine (isIdle = sin animación en curso)
+            snapshotFlow { visibilidad.isIdle }.first { it }
+            pantallaMostrada = pantalla
+            visibilidad.targetState = true
+        }
+    }
+
+    AnimatedVisibility(
+        visibleState = visibilidad,
+        modifier = modifier,
+        enter = fadeIn(animationSpec = tween(durationMillis = DURACION_FADE_IN)),
+        exit = fadeOut(animationSpec = tween(durationMillis = DURACION_FADE_OUT))
+    ) {
+        when (pantallaMostrada) {
+            Pantalla.INICIO -> InicioScreen(estado = estado)
+            Pantalla.CLIENTES -> ClientesScreen(
+                estado = estado,
+                onRegistrarCliente = onRegistrarCliente
+            )
+            Pantalla.PRODUCTOS -> ProductosScreen(estado = estado)
+            Pantalla.PEDIDOS -> PedidosScreen(
+                estado = estado,
+                onCrearPedido = onCrearPedido
+            )
+        }
     }
 }

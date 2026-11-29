@@ -56,7 +56,10 @@ fun PedidosScreen(
             }
         }
         item { TituloSeccion("Pedidos del día") }
-        items(pedidos) { pedido -> TarjetaPedido(pedido) }
+        // key + animateItem: un pedido nuevo aparece con fade in en la lista en vez de surgir de golpe
+        items(pedidos, key = { it.idPedido }) { pedido ->
+            TarjetaPedido(pedido, modifier = Modifier.animateItem())
+        }
         item { ResumenDelDia(pedidos) }
     }
 
@@ -71,8 +74,8 @@ fun PedidosScreen(
 }
 
 @Composable
-private fun TarjetaPedido(pedido: Pedido) {
-    Card(modifier = Modifier.fillMaxWidth()) {
+private fun TarjetaPedido(pedido: Pedido, modifier: Modifier = Modifier) {
+    Card(modifier = modifier.fillMaxWidth()) {
         Column(modifier = Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(2.dp)) {
             Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
                 Text(text = "#${pedido.idPedido} - ${pedido.cliente.nombre}", fontWeight = FontWeight.Bold)
