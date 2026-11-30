@@ -29,10 +29,11 @@ Aplicación Android en Kotlin que integra la lógica de la pizzería desarrollad
 ```
 PizzeriaApp/
 ├── app/      Módulo principal (Android Application)
-│   └── MainActivity.kt          Punto de entrada: obtiene el ViewModel, observa sus LiveData y conecta lógica y UI
+│   └── MainActivity.kt          Punto de entrada: crea el ViewModel y delega la interfaz a PizzeriaRoute
 ├── ui/       Módulo de UI (Android Library)
 │   ├── navigation/              Pantalla: enum con título, descripción e ícono de cada pantalla
-│   ├── screens/                 PizzeriaScreen (contenedor con animaciones y progreso), InicioScreen,
+│   ├── screens/                 PizzeriaRoute (observa el ViewModel: Scaffold, Snackbar y navegación),
+│   │                            PizzeriaScreen (contenedor con animaciones y progreso), InicioScreen,
 │   │                            ClientesScreen, ProductosScreen, PedidosScreen
 │   ├── components/              MenuPrincipal (TopAppBar + DropdownMenu), IndicadorCarga, TituloSeccion,
 │   │                            Greeting, ResumenCard, FormularioCliente, FormularioPedido
@@ -68,8 +69,8 @@ app ──► ui ──► data ──► utils
 | `settings.gradle.kts` | `include(":app")`, `include(":data")`, `include(":ui")`, `include(":utils")` |
 | `build.gradle.kts` (raíz) | Plugins `android.application`, `android.library`, `kotlin.compose` y `jetbrains.kotlin.jvm` (`apply false`) |
 | `gradle/libs.versions.toml` | Versiones centralizadas; el plugin Kotlin JVM usa la misma versión `kotlin` que el plugin de Compose |
-| `app/build.gradle.kts` | `project(":ui")`, `project(":data")`, `project(":utils")`, Compose, `runtime-livedata` (`observeAsState`) |
-| `ui/build.gradle.kts` | Compose + Material 3, `material-icons-core` (íconos del menú), `lifecycle-viewmodel-ktx`, `lifecycle-livedata-ktx`, `kotlinx-coroutines-android` |
+| `app/build.gradle.kts` | `project(":ui")`, `project(":data")`, `project(":utils")`, Compose, `activity-compose` (`setContent`) |
+| `ui/build.gradle.kts` | Compose + Material 3, `material-icons-core` (íconos del menú), `lifecycle-viewmodel-ktx`, `lifecycle-livedata-ktx`, `runtime-livedata` (`observeAsState`), `activity-compose` (`BackHandler`), `kotlinx-coroutines-android` |
 | `data/build.gradle.kts` | `project(":utils")`, `kotlinx-coroutines-core`, JUnit 4 (`testImplementation`) |
 | `utils/build.gradle.kts` | Kotlin JVM, Java 11 |
 
@@ -78,14 +79,16 @@ Los módulos Android (`app`, `ui`) habilitan *core library desugaring* para usar
 ## Flujo de datos: lógica → UI
 
 ```
-PizzeriaRepositorio (data)  ──suspend──►  PizzeriaViewModel (ui)  ──LiveData──►  MainActivity (app)  ──estado──►  PizzeriaScreen (ui)
+MainActivity (app) ──crea──► PizzeriaViewModel (ui) ──se entrega a──► PizzeriaRoute (ui)
+
+PizzeriaRepositorio (data)  ──suspend──►  PizzeriaViewModel (ui)  ──LiveData──►  PizzeriaRoute (ui)  ──estado──►  PizzeriaScreen (ui)
         ▲                                         │                                                                │
         └──────────── registrarCliente / crearPedido ◄──────────────── callbacks de los formularios ◄──────────────┘
 ```
 
 1. `PizzeriaRepositorio` procesa la jornada en `Dispatchers.Default` (funciones `suspend`, con `Mutex` para operaciones consecutivas) y entrega un `EstadoPizzeria`.
 2. `PizzeriaViewModel` llama al repositorio con `viewModelScope.launch` y publica el resultado en `LiveData<EstadoPizzeria>`, además de un `LiveData` con el mensaje de cada operación.
-3. `MainActivity` obtiene el ViewModel con `by viewModels()` (sobrevive a la rotación) y lo observa con `observeAsState()`.
+3. `MainActivity` es solo el punto de entrada: obtiene el ViewModel con `by viewModels()` (sobrevive a la rotación) y se lo entrega a `PizzeriaRoute`, que lo observa con `observeAsState()` y gestiona el Scaffold, el Snackbar y la navegación.
 4. `PizzeriaScreen` se recompone con cada estado nuevo; los formularios envían sus datos de vuelta al ViewModel.
 5. Mientras el repositorio responde, el ViewModel publica `cargando = true` y un `mensajeCarga`; la UI muestra el indicador de progreso y lo oculta al recibir el resultado.
 
@@ -177,12 +180,29 @@ Las 28 pruebas siguen aprobadas tras la semana 6; `PizzeriaRepositorioTest` tard
 | Pruebas unitarias de descuentos, IVA y estados | 5 clases de prueba en `data/src/test` |
 | ViewModel para administrar el estado de la interfaz | `PizzeriaViewModel` con `LiveData` (tecnología solicitada en la semana 5) y repositorio con coroutines |
 
+## Mejoras aplicadas desde la retroalimentación de la semana 5
+
+| Recomendación | Implementación |
+|---|---|
+| Trasladar la gestión de estados visuales y mensajes Snackbar desde `MainActivity` al módulo UI | `PizzeriaRoute` (`ui/screens`) observa los LiveData del ViewModel y gestiona el Scaffold, la barra superior, el Snackbar y la navegación |
+| Mantener la actividad principal únicamente como punto de entrada | `MainActivity` solo crea el ViewModel y llama a `PizzeriaRoute(viewModel)` dentro del tema |
+| Adjuntar directamente las capturas de funcionamiento | Además de la carpeta `capturas/`, la entrega incluye el PDF `PMY2201_Semana6_Evidencias.pdf` con todas las capturas |
+| Evidenciar visualmente la estructura modular y las dependencias de Gradle | Capturas 26 (estructura del módulo `:ui`) y 52 (dependencias de `ui/build.gradle.kts`) |
+| Demostrar la actualización del resumen después de registrar clientes y pedidos | Capturas 31 (resumen inicial) y 53 (resumen actualizado) |
+| Presentar evidencias del rechazo de pedidos por falta de inventario | Captura 41 |
+
 ## Evidencias (semana 6)
 
 ### Proyecto
 
-Nuevos archivos del módulo `:ui` (navegación, menú, indicadores de carga y pantallas):
+Nuevos archivos del módulo `:ui` (navegación, menú, indicadores de carga, `PizzeriaRoute` y pantallas):
 ![](capturas/26_estructura_semana6.png)
+
+`MainActivity` como punto de entrada, que delega la interfaz a `PizzeriaRoute`:
+![](capturas/51_main_activity.png)
+
+Dependencias de Gradle del módulo `:ui`:
+![](capturas/52_gradle_dependencias_ui.png)
 
 Transición Fade Out → Fade In con `AnimatedVisibility` y `LaunchedEffect`:
 ![](capturas/27_codigo_animated_visibility.png)
@@ -217,6 +237,9 @@ Registro de un cliente con notificación de progreso y resultado:
 Creación de un pedido con notificación de progreso y resultado:
 ![](capturas/39_procesando_pedido_pixel4.png)
 ![](capturas/40_pedido_creado_pixel4.png)
+
+Resumen actualizado en Inicio después de registrar un cliente y crear un pedido:
+![](capturas/53_resumen_actualizado_pixel4.png)
 
 Pedido rechazado por falta de ingredientes:
 ![](capturas/41_pedido_invalido_pixel4.png)
