@@ -40,9 +40,13 @@ dependencies {
     implementation(libs.androidx.compose.material.icons.core)
     debugImplementation(libs.androidx.compose.ui.tooling)
 
-    // ViewModel y LiveData: api porque PizzeriaViewModel (ViewModel) expone un LiveData a MainActivity
+    // ViewModel y LiveData: api porque MainActivity (módulo app) crea el PizzeriaViewModel con by viewModels()
     api(libs.androidx.lifecycle.viewmodel.ktx)
     api(libs.androidx.lifecycle.livedata.ktx)
+
+    // PizzeriaRoute: observeAsState (LiveData -> estado de Compose) y BackHandler (botón atrás)
+    implementation(libs.androidx.compose.runtime.livedata)
+    implementation(libs.androidx.activity.compose)
 
     // Coroutines: viewModelScope lanza la carga en el hilo principal de Android
     implementation(libs.kotlinx.coroutines.android)
