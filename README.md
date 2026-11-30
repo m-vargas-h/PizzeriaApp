@@ -186,7 +186,7 @@ Las 28 pruebas siguen aprobadas tras la semana 6; `PizzeriaRepositorioTest` tard
 |---|---|
 | Trasladar la gestión de estados visuales y mensajes Snackbar desde `MainActivity` al módulo UI | `PizzeriaRoute` (`ui/screens`) observa los LiveData del ViewModel y gestiona el Scaffold, la barra superior, el Snackbar y la navegación |
 | Mantener la actividad principal únicamente como punto de entrada | `MainActivity` solo crea el ViewModel y llama a `PizzeriaRoute(viewModel)` dentro del tema |
-| Adjuntar directamente las capturas de funcionamiento | Además de la carpeta `capturas/`, la entrega incluye el PDF `PMY2201_Semana6_Evidencias.pdf` con todas las capturas |
+| Adjuntar directamente las capturas de funcionamiento | Además de la carpeta `capturas/`, la entrega incluye el PDF `Semana6_Evidencias.pdf` con todas las capturas |
 | Evidenciar visualmente la estructura modular y las dependencias de Gradle | Capturas 26 (estructura del módulo `:ui`) y 52 (dependencias de `ui/build.gradle.kts`) |
 | Demostrar la actualización del resumen después de registrar clientes y pedidos | Capturas 31 (resumen inicial) y 53 (resumen actualizado) |
 | Presentar evidencias del rechazo de pedidos por falta de inventario | Captura 41 |
