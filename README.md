@@ -1,6 +1,6 @@
 # PizzeriaApp
 
-Aplicación Android en Kotlin que integra la lógica de la pizzería desarrollada en semanas anteriores (PizzeriaKotlin, app de consola) en un proyecto **modular gestionado con Gradle**. La pantalla inicial muestra un **resumen dinámico** (clientes registrados, pedidos realizados y último cliente) que se actualiza al registrar clientes y pedidos desde formularios, además del menú del día, los pedidos procesados y los usuarios registrados.
+Aplicación Android en Kotlin que integra la lógica de la pizzería desarrollada en semanas anteriores (PizzeriaKotlin, app de consola) en un proyecto **modular gestionado con Gradle**. La app se organiza en cuatro pantallas (Inicio, Clientes, Productos y Pedidos) a las que se accede desde un **menú desplegable** en la barra superior. Incorpora **animaciones Fade In/Out** con `AnimatedVisibility` al iniciar y al navegar, y **notificaciones de progreso** con mensajes personalizados mientras se cargan o procesan datos del módulo `:data`.
 
 ## Entorno
 
@@ -10,7 +10,7 @@ Aplicación Android en Kotlin que integra la lógica de la pizzería desarrollad
 | Android SDK | `C:\Users\Miguel\AppData\Local\Android\Sdk` |
 | SDK Platform | Android 17.0 (API 37) |
 | SDK Tools | Android Emulator 37.2.13 · Platform-Tools 37.0.1 · Emulator hypervisor driver 2.2.0 |
-| AVD | Pixel 4 · API 37 · Portrait |
+| AVD | Pixel 4 · API 37 · Portrait (teléfono) · Pixel Tablet · API 37 · Landscape (tablet) |
 | Kotlin / AGP | Kotlin 2.2.10 · Android Gradle Plugin 9.5.1 |
 | UI | Jetpack Compose (BOM 2026.02.01) · Material 3 |
 
@@ -31,9 +31,12 @@ PizzeriaApp/
 ├── app/      Módulo principal (Android Application)
 │   └── MainActivity.kt          Punto de entrada: obtiene el ViewModel, observa sus LiveData y conecta lógica y UI
 ├── ui/       Módulo de UI (Android Library)
-│   ├── screens/                 PizzeriaScreen: pantalla inicial en Jetpack Compose
-│   ├── components/              Greeting, ResumenCard, FormularioCliente, FormularioPedido
-│   ├── viewmodel/               PizzeriaViewModel: estado y mensajes expuestos con LiveData
+│   ├── navigation/              Pantalla: enum con título, descripción e ícono de cada pantalla
+│   ├── screens/                 PizzeriaScreen (contenedor con animaciones y progreso), InicioScreen,
+│   │                            ClientesScreen, ProductosScreen, PedidosScreen
+│   ├── components/              MenuPrincipal (TopAppBar + DropdownMenu), IndicadorCarga, TituloSeccion,
+│   │                            Greeting, ResumenCard, FormularioCliente, FormularioPedido
+│   ├── viewmodel/               PizzeriaViewModel: estado, mensajes y estado de carga expuestos con LiveData
 │   └── theme/                   Tema Material 3
 ├── data/     Módulo de datos (Kotlin Library)
 │   ├── model/                   Cliente, Producto (Pizza, Bebida, Combo...), Pedido, ItemPedido, Repartidor...
@@ -66,7 +69,7 @@ app ──► ui ──► data ──► utils
 | `build.gradle.kts` (raíz) | Plugins `android.application`, `android.library`, `kotlin.compose` y `jetbrains.kotlin.jvm` (`apply false`) |
 | `gradle/libs.versions.toml` | Versiones centralizadas; el plugin Kotlin JVM usa la misma versión `kotlin` que el plugin de Compose |
 | `app/build.gradle.kts` | `project(":ui")`, `project(":data")`, `project(":utils")`, Compose, `runtime-livedata` (`observeAsState`) |
-| `ui/build.gradle.kts` | Compose + Material 3, `lifecycle-viewmodel-ktx`, `lifecycle-livedata-ktx`, `kotlinx-coroutines-android` |
+| `ui/build.gradle.kts` | Compose + Material 3, `material-icons-core` (íconos del menú), `lifecycle-viewmodel-ktx`, `lifecycle-livedata-ktx`, `kotlinx-coroutines-android` |
 | `data/build.gradle.kts` | `project(":utils")`, `kotlinx-coroutines-core`, JUnit 4 (`testImplementation`) |
 | `utils/build.gradle.kts` | Kotlin JVM, Java 11 |
 
@@ -84,15 +87,44 @@ PizzeriaRepositorio (data)  ──suspend──►  PizzeriaViewModel (ui)  ─�
 2. `PizzeriaViewModel` llama al repositorio con `viewModelScope.launch` y publica el resultado en `LiveData<EstadoPizzeria>`, además de un `LiveData` con el mensaje de cada operación.
 3. `MainActivity` obtiene el ViewModel con `by viewModels()` (sobrevive a la rotación) y lo observa con `observeAsState()`.
 4. `PizzeriaScreen` se recompone con cada estado nuevo; los formularios envían sus datos de vuelta al ViewModel.
+5. Mientras el repositorio responde, el ViewModel publica `cargando = true` y un `mensajeCarga`; la UI muestra el indicador de progreso y lo oculta al recibir el resultado.
 
-## Pantalla inicial
+## Pantallas y navegación
 
-- **Bienvenida**: "Bienvenidos a la mejor pizzería de la ciudad".
-- **Resumen de la jornada**: total de clientes registrados, total de pedidos realizados y nombre del último cliente registrado. Se actualiza en cuanto se registra un cliente o un pedido.
-- **Registrar cliente**: formulario con nombre (obligatorio), teléfono, correo y dirección; valida teléfono y correo en vivo con las funciones de `:utils`. Sin dirección, el pedido queda como retiro en local.
-- **Nuevo pedido**: cliente y producto se eligen de las listas registradas; cantidad entre 1 y 100. El pedido toma el siguiente correlativo (#1005 en adelante) y la fecha actual; el inventario lo deja *En preparación* o *Rechazado* por falta de ingredientes.
-- **Snackbar** con el resultado de cada operación.
-- **Promo Noviembre**, **Menú del día** (productos promocionables marcados con "★ Aplica Promo Noviembre"), **Pedidos del día** con descuentos, IVA y repartidor, **Resumen de ventas** y **Usuarios registrados**.
+El botón **⋮** de la barra superior abre un `DropdownMenu` con las cuatro pantallas, cada una con su ícono y descripción; la pantalla actual se marca con ✓ y su ícono y título se muestran en la barra. La navegación se controla con una variable de estado (`rememberSaveable`, se conserva al rotar) y el botón atrás del sistema vuelve a Inicio.
+
+| Pantalla | Ícono | Contenido |
+|---|---|---|
+| **Inicio** | Home | Bienvenida, resumen de la jornada (clientes, pedidos y último cliente) y banner de Promo Noviembre |
+| **Clientes** | Person | Botón **Registrar cliente** (formulario con validación en vivo de teléfono y correo) y listado de usuarios: clientes y repartidores |
+| **Productos** | List | Menú del día con precios, contenido de los combos y productos promocionables ("★ Aplica Promo Noviembre") |
+| **Pedidos** | ShoppingCart | Botón **Nuevo pedido** (cliente, producto, cantidad 1–100 y notas), pedidos del día con descuentos, IVA, estado y repartidor, y totales del día |
+
+Cada operación muestra su resultado en un **Snackbar**. Un pedido nuevo toma el siguiente correlativo (#1005 en adelante) y queda *En preparación* o *Rechazado* según el inventario.
+
+## Experiencia de usuario (semana 6)
+
+### Animaciones Fade In/Out (`AnimatedVisibility`)
+
+| Momento | Animación |
+|---|---|
+| Inicio de la app | Al terminar la carga, Inicio aparece con **Fade In** (500 ms): el `MutableTransitionState` parte en `false` y apunta a `true` |
+| Cambio de pantalla | **Fade Out** (300 ms) de la pantalla actual → cambio de pantalla → **Fade In** de la nueva. Un `LaunchedEffect` espera a que termine la salida (`isIdle`) antes de cambiar |
+| Pedido nuevo | La tarjeta aparece con fade en la lista (`key` + `Modifier.animateItem()`) |
+| Notificación de progreso | La barra de progreso entra y sale con fade y expand/shrink |
+
+### Notificaciones de progreso
+
+`PizzeriaViewModel` expone `cargando: LiveData<Boolean>` y `mensajeCarga: LiveData<String?>`. La función `conProgreso` activa el indicador antes de llamar al repositorio y lo desactiva en un `finally`, así se oculta aunque la operación falle. `PizzeriaRepositorio` simula con `delay` el tiempo de respuesta de una fuente de datos real.
+
+| Operación | Indicador | Mensaje | Demora simulada |
+|---|---|---|---|
+| Carga inicial | `CircularProgressIndicator` a pantalla completa | Cargando datos... | 1,5 s |
+| Entrar a Inicio o Pedidos | `LinearProgressIndicator` bajo la barra superior | Generando resumen... | 0,8 s |
+| Registrar cliente | `LinearProgressIndicator` | Registrando cliente... | 0,6 s |
+| Crear pedido | `LinearProgressIndicator` | Procesando pedido... | 1,0 s |
+
+Mientras hay una operación en curso, los botones **Registrar cliente** y **Nuevo pedido** quedan deshabilitados para evitar registros duplicados.
 
 ## Ejecución
 
@@ -105,12 +137,19 @@ PizzeriaRepositorio (data)  ──suspend──►  PizzeriaViewModel (ui)  ─�
 
 ### Pruebas en el emulador
 
-| Acción | Resultado esperado |
-|---|---|
-| Abrir la app | Resumen: 4 clientes, 4 pedidos, último cliente Sofía Díaz |
-| Registrar un cliente con datos válidos | Resumen: 5 clientes y el nombre nuevo como último cliente; aparece en Usuarios registrados |
-| Crear un pedido de 1 Vegetariana | Pedido #1005 *En preparación* con Promo Noviembre; resumen: 5 pedidos |
-| Crear un pedido de 2 Vegetarianas | *Rechazado*: quedan 3 champiñones y se necesitan 4 |
+Se ejecutaron en dos dispositivos virtuales: **Pixel 4 API 37** (teléfono, vertical y horizontal) y **Pixel Tablet API 37** (tablet, horizontal).
+
+| Prueba | Resultado esperado | Pixel 4 | Tablet |
+|---|---|---|---|
+| Abrir la app | "Cargando datos..." con indicador circular; luego Inicio con Fade In y resumen (4 clientes, 4 pedidos, último cliente Sofía Díaz) | ✅ | ✅ |
+| Abrir el menú ⋮ | 4 opciones con ícono y descripción, ✓ en la pantalla actual, anclado a la esquina superior derecha | ✅ | ✅ |
+| Navegar entre pantallas | Fade Out → Fade In; título e ícono de la barra cambian; sin pantallas en blanco al cambiar rápido | ✅ | ✅ |
+| Entrar a Inicio o Pedidos | Barra "Generando resumen..." que aparece y desaparece suavemente | ✅ | ✅ |
+| Registrar un cliente con datos válidos | "Registrando cliente...", botón deshabilitado; Snackbar y cliente en Usuarios registrados | ✅ | ✅ |
+| Crear un pedido de 1 Pepperoni | "Procesando pedido..."; Snackbar y pedido #1005 *En preparación* que aparece con fade | ✅ | ✅ |
+| Crear un pedido de 2 Vegetarianas | *Rechazado* por falta de ingredientes; Snackbar de error y barra de progreso oculta | ✅ | ✅ |
+| Rotar la pantalla | Se conserva la pantalla actual; barra superior, menú y tarjetas se adaptan al ancho | ✅ | ✅ |
+| Botón atrás del sistema | Desde cualquier sección vuelve a Inicio (con animación) | ✅ | ✅ |
 
 ### Pruebas unitarias (módulo `:data`)
 
@@ -128,6 +167,8 @@ Ejecutar desde Android Studio (clic derecho en `data/src/test/java` > **Run 'Tes
 | `RegistroTest` | Normalización de nombre, teléfono y correo, valores por defecto, retiro en local, clientes duplicados, orden de registro |
 | `PizzeriaRepositorioTest` | Datos del resumen inicial, carga sin duplicados, actualización al registrar clientes y pedidos, rechazo por inventario |
 
+Las 28 pruebas siguen aprobadas tras la semana 6; `PizzeriaRepositorioTest` tarda algunos segundos más por las demoras simuladas del repositorio.
+
 ## Mejoras aplicadas desde la retroalimentación de la semana 4
 
 | Recomendación | Implementación |
@@ -136,32 +177,75 @@ Ejecutar desde Android Studio (clic derecho en `data/src/test/java` > **Run 'Tes
 | Pruebas unitarias de descuentos, IVA y estados | 5 clases de prueba en `data/src/test` |
 | ViewModel para administrar el estado de la interfaz | `PizzeriaViewModel` con `LiveData` (tecnología solicitada en la semana 5) y repositorio con coroutines |
 
-## Evidencias (semana 5)
+## Evidencias (semana 6)
 
-Estructura modular del proyecto:
-![](capturas/16_estructura_modular.png)
+### Proyecto
 
-Dependencias de Gradle del módulo UI:
-![](capturas/17_gradle_dependencias.png)
+Nuevos archivos del módulo `:ui` (navegación, menú, indicadores de carga y pantallas):
+![](capturas/26_estructura_semana6.png)
 
-Pantalla inicial con el resumen:
-![](capturas/18_resumen_inicial.png)
+Transición Fade Out → Fade In con `AnimatedVisibility` y `LaunchedEffect`:
+![](capturas/27_codigo_animated_visibility.png)
 
-Registro de un cliente y actualización del resumen:
-![](capturas/19_formulario_cliente.png)
-![](capturas/20_cliente_registrado.png)
+Menú con `DropdownMenu` y `DropdownMenuItem` con íconos:
+![](capturas/28_codigo_dropdown_menu.png)
 
-Creación de un pedido y actualización dinámica de los datos:
-![](capturas/21_formulario_pedido.png)
-![](capturas/22_pedido_creado.png)
+Estado de carga en el ViewModel (`cargando`, `mensajeCarga` y `conProgreso`):
+![](capturas/29_codigo_progreso_viewmodel.png)
+
+### Teléfono: Pixel 4 API 37
+
+Carga inicial con indicador circular e Inicio:
+![](capturas/30_carga_inicial_pixel4.png)
+![](capturas/31_inicio_pixel4.png)
+
+Menú desplegable con íconos:
+![](capturas/32_menu_desplegable_pixel4.png)
+
+Pantallas Clientes y Productos:
+![](capturas/33_pantalla_clientes_pixel4.png)
+![](capturas/34_pantalla_productos_pixel4.png)
+
+"Generando resumen..." al entrar a Pedidos y pantalla Pedidos:
+![](capturas/35_generando_resumen_pixel4.png)
+![](capturas/36_pantalla_pedidos_pixel4.png)
+
+Registro de un cliente con notificación de progreso y resultado:
+![](capturas/37_registrando_cliente_pixel4.png)
+![](capturas/38_cliente_registrado_pixel4.png)
+
+Creación de un pedido con notificación de progreso y resultado:
+![](capturas/39_procesando_pedido_pixel4.png)
+![](capturas/40_pedido_creado_pixel4.png)
 
 Pedido rechazado por falta de ingredientes:
-![](capturas/23_pedido_rechazado.png)
+![](capturas/41_pedido_invalido_pixel4.png)
 
-Logcat con el procesamiento de los pedidos:
-![](capturas/24_logcat.png)
+Orientación horizontal:
+![](capturas/42_horizontal_pixel4.png)
 
-Pruebas unitarias del módulo `:data` (28 pruebas aprobadas):
-![](capturas/25_pruebas_unitarias.png)
+### Tablet: Pixel Tablet API 37 (horizontal)
 
-Capturas de la semana 4 en [`capturas/`](capturas/): instalación (01–07), proyecto (08–09, 13), AVD (10–11) y ejecución (12, 14–15).
+Carga inicial e Inicio:
+![](capturas/43_carga_inicial_tablet.png)
+![](capturas/44_inicio_tablet.png)
+
+Menú desplegable:
+![](capturas/45_menu_desplegable_tablet.png)
+
+Productos:
+![](capturas/46_pantalla_productos_tablet.png)
+
+"Generando resumen..." y pedido creado:
+![](capturas/47_generando_resumen_tablet.png)
+![](capturas/48_pedido_creado_tablet.png)
+
+### Videos de las animaciones
+
+- [Teléfono (vertical)](capturas/49_video_pixel4.webm): carga inicial, Fade In de Inicio, navegación con Fade Out/In, "Generando resumen..." y creación de un pedido.
+- [Tablet (horizontal)](capturas/50_video_tablet.webm): el mismo recorrido en pantalla grande.
+
+Capturas de semanas anteriores en [`capturas/`](capturas/):
+
+- **Semana 4**: instalación (01–07), proyecto (08–09, 13), AVD (10–11) y ejecución (12, 14–15).
+- **Semana 5**: estructura modular y dependencias de Gradle (16–17), resumen inicial (18), registro de cliente (19–20), creación y rechazo de pedidos (21–23), Logcat (24) y pruebas unitarias (25).
