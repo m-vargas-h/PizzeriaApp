@@ -38,14 +38,24 @@ class MainActivity : ComponentActivity() {
                 // observeAsState: cada vez que el LiveData publica un estado nuevo, la pantalla se recompone
                 val estado by viewModel.estado.observeAsState()
                 val mensaje by viewModel.mensaje.observeAsState()
+                val cargando by viewModel.cargando.observeAsState(false)
+                val mensajeCarga by viewModel.mensajeCarga.observeAsState()
                 val snackbarHostState = remember { SnackbarHostState() }
 
                 // Pantalla actual elegida en el menú; rememberSaveable la conserva al rotar
                 var pantallaActual by rememberSaveable { mutableStateOf(Pantalla.INICIO) }
 
+                // Navegación desde el menú: Inicio y Pedidos muestran totales, así que se regenera el resumen
+                val navegarA: (Pantalla) -> Unit = { destino ->
+                    pantallaActual = destino
+                    if (destino == Pantalla.INICIO || destino == Pantalla.PEDIDOS) {
+                        viewModel.generarResumen()
+                    }
+                }
+
                 // Botón atrás del sistema: desde cualquier sección vuelve a Inicio antes de salir de la app
                 BackHandler(enabled = pantallaActual != Pantalla.INICIO) {
-                    pantallaActual = Pantalla.INICIO
+                    navegarA(Pantalla.INICIO)
                 }
 
                 // Muestra el resultado de cada operación (cliente registrado, pedido creado o rechazado)
@@ -62,7 +72,7 @@ class MainActivity : ComponentActivity() {
                     topBar = {
                         PizzeriaTopBar(
                             pantallaActual = pantallaActual,
-                            onNavegar = { pantallaActual = it }
+                            onNavegar = navegarA
                         )
                     },
                     snackbarHost = { SnackbarHost(snackbarHostState) }
@@ -73,6 +83,8 @@ class MainActivity : ComponentActivity() {
                         estado = estado,
                         pantalla = pantallaActual,
                         modifier = Modifier.padding(innerPadding),
+                        cargando = cargando,
+                        mensajeCarga = mensajeCarga,
                         onRegistrarCliente = viewModel::registrarCliente,
                         onCrearPedido = viewModel::crearPedido
                     )

@@ -1,13 +1,14 @@
 package cl.duoc.pizzeriaapp.ui.screens
 
 import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.expandVertically
+import androidx.compose.animation.shrinkVertically
 import androidx.compose.animation.core.MutableTransitionState
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
-import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -16,12 +17,14 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import cl.duoc.pizzeriaapp.data.EstadoPizzeria
 import cl.duoc.pizzeriaapp.model.Cliente
 import cl.duoc.pizzeriaapp.model.Producto
+import cl.duoc.pizzeriaapp.ui.components.BarraProgreso
+import cl.duoc.pizzeriaapp.ui.components.CargaPantallaCompleta
 import cl.duoc.pizzeriaapp.ui.navigation.Pantalla
+import cl.duoc.pizzeriaapp.ui.viewmodel.PizzeriaViewModel
 import kotlinx.coroutines.flow.first
 
 // Duración de las transiciones (milisegundos): la salida es más corta para que el cambio se sienta ágil
@@ -31,18 +34,23 @@ private const val DURACION_FADE_OUT = 300
 // Contenedor de pantallas: muestra la pantalla elegida en el menú desplegable de la barra superior
 // Recibe el estado desde MainActivity (que lo observa en el ViewModel); null mientras se cargan los datos
 // Las acciones de los formularios se delegan al ViewModel mediante los callbacks
+// cargando y mensajeCarga vienen del LiveData del ViewModel y controlan las notificaciones de progreso
 @Composable
 fun PizzeriaScreen(
     estado: EstadoPizzeria?,
     pantalla: Pantalla,
     modifier: Modifier = Modifier,
+    cargando: Boolean = false,
+    mensajeCarga: String? = null,
     onRegistrarCliente: (nombre: String, telefono: String, correo: String, direccion: String) -> Unit = { _, _, _, _ -> },
     onCrearPedido: (cliente: Cliente, producto: Producto, cantidad: Int, notas: String) -> Unit = { _, _, _, _ -> }
 ) {
+    // Carga inicial: todavía no hay datos, el indicador circular ocupa toda la pantalla
     if (estado == null) {
-        Box(modifier = modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-            CircularProgressIndicator()
-        }
+        CargaPantallaCompleta(
+            mensaje = mensajeCarga ?: PizzeriaViewModel.MENSAJE_CARGA_INICIAL,
+            modifier = modifier
+        )
         return
     }
 
@@ -64,23 +72,37 @@ fun PizzeriaScreen(
         }
     }
 
-    AnimatedVisibility(
-        visibleState = visibilidad,
-        modifier = modifier,
-        enter = fadeIn(animationSpec = tween(durationMillis = DURACION_FADE_IN)),
-        exit = fadeOut(animationSpec = tween(durationMillis = DURACION_FADE_OUT))
-    ) {
-        when (pantallaMostrada) {
-            Pantalla.INICIO -> InicioScreen(estado = estado)
-            Pantalla.CLIENTES -> ClientesScreen(
-                estado = estado,
-                onRegistrarCliente = onRegistrarCliente
-            )
-            Pantalla.PRODUCTOS -> ProductosScreen(estado = estado)
-            Pantalla.PEDIDOS -> PedidosScreen(
-                estado = estado,
-                onCrearPedido = onCrearPedido
-            )
+    Column(modifier = modifier.fillMaxSize()) {
+        // Notificación de progreso con datos ya cargados: la barra aparece y desaparece con una transición suave
+        AnimatedVisibility(
+            visible = cargando,
+            enter = fadeIn(animationSpec = tween(durationMillis = DURACION_FADE_OUT)) + expandVertically(),
+            exit = fadeOut(animationSpec = tween(durationMillis = DURACION_FADE_OUT)) + shrinkVertically()
+        ) {
+            BarraProgreso(mensaje = mensajeCarga.orEmpty())
+        }
+
+        // weight(1f): la pantalla ocupa el espacio que deja libre la barra de progreso
+        AnimatedVisibility(
+            visibleState = visibilidad,
+            modifier = Modifier.weight(1f),
+            enter = fadeIn(animationSpec = tween(durationMillis = DURACION_FADE_IN)),
+            exit = fadeOut(animationSpec = tween(durationMillis = DURACION_FADE_OUT))
+        ) {
+            when (pantallaMostrada) {
+                Pantalla.INICIO -> InicioScreen(estado = estado)
+                Pantalla.CLIENTES -> ClientesScreen(
+                    estado = estado,
+                    cargando = cargando,
+                    onRegistrarCliente = onRegistrarCliente
+                )
+                Pantalla.PRODUCTOS -> ProductosScreen(estado = estado)
+                Pantalla.PEDIDOS -> PedidosScreen(
+                    estado = estado,
+                    cargando = cargando,
+                    onCrearPedido = onCrearPedido
+                )
+            }
         }
     }
 }

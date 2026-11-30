@@ -28,17 +28,36 @@ class PizzeriaViewModel(
     private val _mensaje = MutableLiveData<String?>()
     val mensaje: LiveData<String?> = _mensaje
 
+    // Notificación de progreso: true mientras se espera una respuesta del módulo :data
+    private val _cargando = MutableLiveData(false)
+    val cargando: LiveData<Boolean> = _cargando
+
+    // Texto que acompaña al indicador de progreso ("Cargando datos...", "Generando resumen...")
+    private val _mensajeCarga = MutableLiveData<String?>()
+    val mensajeCarga: LiveData<String?> = _mensajeCarga
+
     init {
         // viewModelScope: la corrutina se cancela sola si el ViewModel se destruye
         viewModelScope.launch {
-            _estado.value = repositorio.cargarDatosIniciales()
+            _estado.value = conProgreso(MENSAJE_CARGA_INICIAL) { repositorio.cargarDatosIniciales() }
+        }
+    }
+
+    // Se llama al entrar a Inicio o Pedidos: recalcula resumen y totales con el estado actual de la jornada
+    fun generarResumen() {
+        // Si ya hay una operación en curso, su resultado trae el estado actualizado
+        if (_cargando.value == true) return
+        viewModelScope.launch {
+            _estado.value = conProgreso(MENSAJE_RESUMEN) { repositorio.generarResumen() }
         }
     }
 
     fun registrarCliente(nombre: String, telefono: String, correo: String, direccion: String) {
         viewModelScope.launch {
             val clientesAntes = _estado.value?.totalClientes ?: 0
-            val cliente = repositorio.registrarCliente(nombre, telefono, correo, direccion)
+            val cliente = conProgreso(MENSAJE_REGISTRO) {
+                repositorio.registrarCliente(nombre, telefono, correo, direccion)
+            }
             val nuevoEstado = repositorio.obtenerEstado()
             // Publicar un estado nuevo actualiza el resumen y las listas en pantalla
             _estado.value = nuevoEstado
@@ -59,7 +78,9 @@ class PizzeriaViewModel(
     fun crearPedido(cliente: Cliente, producto: Producto, cantidad: Int, notas: String) {
         viewModelScope.launch {
             _mensaje.value = try {
-                val pedido = repositorio.crearPedido(cliente, producto, cantidad, notas)
+                val pedido = conProgreso(MENSAJE_PEDIDO) {
+                    repositorio.crearPedido(cliente, producto, cantidad, notas)
+                }
                 _estado.value = repositorio.obtenerEstado()
                 if (pedido.estado == EstadoPedido.RECHAZADO) {
                     "Pedido #${pedido.idPedido} rechazado por falta de ingredientes"
@@ -76,5 +97,26 @@ class PizzeriaViewModel(
     // La UI avisa que ya mostró el mensaje, para no repetirlo al recomponer
     fun mensajeMostrado() {
         _mensaje.value = null
+    }
+
+    // Muestra el indicador de progreso con su mensaje mientras dura la operación y lo oculta al terminar
+    // finally: el indicador se oculta aunque la operación lance una excepción (por ejemplo, cantidad inválida)
+    private suspend fun <T> conProgreso(mensajeCarga: String, operacion: suspend () -> T): T {
+        _mensajeCarga.value = mensajeCarga
+        _cargando.value = true
+        try {
+            return operacion()
+        } finally {
+            // El mensaje no se borra: así el texto sigue visible durante la animación de salida del indicador
+            _cargando.value = false
+        }
+    }
+
+    companion object {
+        // Mensajes personalizados de las notificaciones de progreso
+        const val MENSAJE_CARGA_INICIAL = "Cargando datos..."
+        const val MENSAJE_RESUMEN = "Generando resumen..."
+        const val MENSAJE_REGISTRO = "Registrando cliente..."
+        const val MENSAJE_PEDIDO = "Procesando pedido..."
     }
 }

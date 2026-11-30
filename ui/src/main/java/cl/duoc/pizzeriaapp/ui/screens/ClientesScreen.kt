@@ -28,6 +28,8 @@ import cl.duoc.pizzeriaapp.ui.components.TituloSeccion
 fun ClientesScreen(
     estado: EstadoPizzeria,
     modifier: Modifier = Modifier,
+    // Mientras hay una operación en curso, el botón se deshabilita para evitar registros duplicados
+    cargando: Boolean = false,
     onRegistrarCliente: (nombre: String, telefono: String, correo: String, direccion: String) -> Unit
 ) {
     // rememberSaveable: el formulario abierto se mantiene al rotar la pantalla
@@ -41,7 +43,11 @@ fun ClientesScreen(
         verticalArrangement = Arrangement.spacedBy(8.dp)
     ) {
         item {
-            Button(onClick = { mostrarFormularioCliente = true }, modifier = Modifier.fillMaxWidth()) {
+            Button(
+                onClick = { mostrarFormularioCliente = true },
+                enabled = !cargando,
+                modifier = Modifier.fillMaxWidth()
+            ) {
                 Text("Registrar cliente")
             }
         }

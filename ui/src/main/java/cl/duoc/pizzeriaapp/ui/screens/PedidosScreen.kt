@@ -39,6 +39,8 @@ import cl.duoc.pizzeriaapp.utils.formatearPesos
 fun PedidosScreen(
     estado: EstadoPizzeria,
     modifier: Modifier = Modifier,
+    // Mientras hay una operación en curso, el botón se deshabilita para evitar pedidos duplicados
+    cargando: Boolean = false,
     onCrearPedido: (cliente: Cliente, producto: Producto, cantidad: Int, notas: String) -> Unit
 ) {
     // rememberSaveable: el formulario abierto se mantiene al rotar la pantalla
@@ -51,7 +53,11 @@ fun PedidosScreen(
         verticalArrangement = Arrangement.spacedBy(8.dp)
     ) {
         item {
-            Button(onClick = { mostrarFormularioPedido = true }, modifier = Modifier.fillMaxWidth()) {
+            Button(
+                onClick = { mostrarFormularioPedido = true },
+                enabled = !cargando,
+                modifier = Modifier.fillMaxWidth()
+            ) {
                 Text("Nuevo pedido")
             }
         }
