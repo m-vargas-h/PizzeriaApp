@@ -5,7 +5,9 @@ import androidx.lifecycle.MutableLiveData
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import cl.duoc.pizzeriaapp.data.EstadoPizzeria
-import cl.duoc.pizzeriaapp.data.PizzeriaRepositorio
+import cl.duoc.pizzeriaapp.data.repository.ClienteRepository
+import cl.duoc.pizzeriaapp.data.repository.PedidoRepository
+import cl.duoc.pizzeriaapp.data.repository.ResumenRepository
 import cl.duoc.pizzeriaapp.model.Cliente
 import cl.duoc.pizzeriaapp.model.EstadoPedido
 import cl.duoc.pizzeriaapp.model.Producto
@@ -17,7 +19,9 @@ import kotlinx.coroutines.launch
 // ViewModel: intermediario entre la lógica (repositorio en :data) y las pantallas Compose
 // Sobrevive a cambios de configuración (rotación), así la jornada no se vuelve a procesar
 class PizzeriaViewModel(
-    private val repositorio: PizzeriaRepositorio = PizzeriaRepositorio()
+    private val resumenRepository: ResumenRepository,
+    private val clienteRepository: ClienteRepository,
+    private val pedidoRepository: PedidoRepository
 ) : ViewModel() {
 
     // MutableLiveData privado: solo el ViewModel publica cambios; la UI observa el LiveData de solo lectura
@@ -39,7 +43,7 @@ class PizzeriaViewModel(
     init {
         // viewModelScope: la corrutina se cancela sola si el ViewModel se destruye
         viewModelScope.launch {
-            _estado.value = conProgreso(MENSAJE_CARGA_INICIAL) { repositorio.cargarDatosIniciales() }
+            _estado.value = conProgreso(MENSAJE_CARGA_INICIAL) { resumenRepository.cargarDatosIniciales() }
         }
     }
 
@@ -48,7 +52,7 @@ class PizzeriaViewModel(
         // Si ya hay una operación en curso, su resultado trae el estado actualizado
         if (_cargando.value == true) return
         viewModelScope.launch {
-            _estado.value = conProgreso(MENSAJE_RESUMEN) { repositorio.generarResumen() }
+            _estado.value = conProgreso(MENSAJE_RESUMEN) { resumenRepository.generarResumen() }
         }
     }
 
@@ -56,9 +60,9 @@ class PizzeriaViewModel(
         viewModelScope.launch {
             val clientesAntes = _estado.value?.totalClientes ?: 0
             val cliente = conProgreso(MENSAJE_REGISTRO) {
-                repositorio.registrarCliente(nombre, telefono, correo, direccion)
+                clienteRepository.registrarCliente(nombre, telefono, correo, direccion)
             }
-            val nuevoEstado = repositorio.obtenerEstado()
+            val nuevoEstado = resumenRepository.estadoActual()
             // Publicar un estado nuevo actualiza el resumen y las listas en pantalla
             _estado.value = nuevoEstado
 
@@ -79,9 +83,9 @@ class PizzeriaViewModel(
         viewModelScope.launch {
             _mensaje.value = try {
                 val pedido = conProgreso(MENSAJE_PEDIDO) {
-                    repositorio.crearPedido(cliente, producto, cantidad, notas)
+                    pedidoRepository.crearPedido(cliente, producto, cantidad, notas)
                 }
-                _estado.value = repositorio.obtenerEstado()
+                _estado.value = resumenRepository.estadoActual()
                 if (pedido.estado == EstadoPedido.RECHAZADO) {
                     "Pedido #${pedido.idPedido} rechazado por falta de ingredientes"
                 } else {
