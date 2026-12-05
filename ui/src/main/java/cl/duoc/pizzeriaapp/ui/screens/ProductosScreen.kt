@@ -17,23 +17,22 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import cl.duoc.pizzeriaapp.annotations.esPromocionable
-import cl.duoc.pizzeriaapp.data.EstadoPizzeria
 import cl.duoc.pizzeriaapp.model.Combo
 import cl.duoc.pizzeriaapp.model.PeriodoPromocion
 import cl.duoc.pizzeriaapp.model.Producto
 import cl.duoc.pizzeriaapp.ui.components.TituloSeccion
 import cl.duoc.pizzeriaapp.utils.formatearPesos
 
-// Catálogo de productos: menú del día con precios, combos y productos promocionables
+// Catálogo de productos (lo entrega ConsultaViewModel): menú del día con precios, combos y productos promocionables
 @Composable
-fun ProductosScreen(estado: EstadoPizzeria, modifier: Modifier = Modifier) {
+fun ProductosScreen(productos: List<Producto>, modifier: Modifier = Modifier) {
     LazyColumn(
         modifier = modifier.fillMaxSize(),
         contentPadding = PaddingValues(16.dp),
         verticalArrangement = Arrangement.spacedBy(8.dp)
     ) {
         item { TituloSeccion("Menú del día") }
-        items(estado.catalogo) { producto -> TarjetaProducto(producto) }
+        items(productos) { producto -> TarjetaProducto(producto) }
     }
 }
 

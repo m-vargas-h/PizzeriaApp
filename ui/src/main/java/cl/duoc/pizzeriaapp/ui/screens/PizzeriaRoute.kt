@@ -17,31 +17,56 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import cl.duoc.pizzeriaapp.ui.components.PizzeriaTopBar
 import cl.duoc.pizzeriaapp.ui.navigation.Pantalla
-import cl.duoc.pizzeriaapp.ui.viewmodel.PizzeriaViewModel
+import cl.duoc.pizzeriaapp.ui.viewmodel.ConsultaViewModel
+import cl.duoc.pizzeriaapp.ui.viewmodel.MainViewModel
+import cl.duoc.pizzeriaapp.ui.viewmodel.RegistroViewModel
 
-// Conexión entre el ViewModel y la interfaz: concentra la gestión de estados visuales del módulo :ui
-// (observación de LiveData, Snackbar, Scaffold con la barra superior y navegación entre pantallas),
-// así MainActivity queda solo como punto de entrada de la aplicación
+// Conexión entre los ViewModels y la interfaz: observa sus LiveData, muestra el Snackbar,
+// arma el Scaffold con la barra superior y maneja la navegación entre pantallas
+// MainViewModel -> Inicio (y listas de Clientes/Pedidos) · RegistroViewModel -> formularios · ConsultaViewModel -> Productos
 @Composable
 fun PizzeriaRoute(
-    viewModel: PizzeriaViewModel,
+    mainViewModel: MainViewModel,
+    registroViewModel: RegistroViewModel,
+    consultaViewModel: ConsultaViewModel,
     modifier: Modifier = Modifier
 ) {
-    // observeAsState: cada vez que el LiveData publica un valor nuevo, la pantalla se recompone
-    val estado by viewModel.estado.observeAsState()
-    val mensaje by viewModel.mensaje.observeAsState()
-    val cargando by viewModel.cargando.observeAsState(false)
-    val mensajeCarga by viewModel.mensajeCarga.observeAsState()
+    // observeAsState: cada vez que un LiveData publica un valor nuevo, la pantalla se recompone
+    val estado by mainViewModel.estado.observeAsState()
+    val productos by consultaViewModel.productos.observeAsState(emptyList())
+    val mensaje by registroViewModel.mensaje.observeAsState()
+
+    // Notificación de progreso: se muestra si cualquiera de los ViewModels está esperando al módulo :data
+    val cargandoMain by mainViewModel.cargando.observeAsState(false)
+    val cargandoRegistro by registroViewModel.cargando.observeAsState(false)
+    val cargandoConsulta by consultaViewModel.cargando.observeAsState(false)
+    val mensajeMain by mainViewModel.mensajeCarga.observeAsState()
+    val mensajeRegistro by registroViewModel.mensajeCarga.observeAsState()
+    val mensajeConsulta by consultaViewModel.mensajeCarga.observeAsState()
+
+    val cargando = cargandoMain || cargandoRegistro || cargandoConsulta
+    val mensajeActivo = when {
+        cargandoRegistro -> mensajeRegistro
+        cargandoConsulta -> mensajeConsulta
+        cargandoMain -> mensajeMain
+        else -> null
+    }
+    // Conserva el último mensaje para que siga visible durante la animación de salida del indicador
+    var mensajeCarga by remember { mutableStateOf<String?>(null) }
+    LaunchedEffect(mensajeActivo) { mensajeActivo?.let { mensajeCarga = it } }
+
     val snackbarHostState = remember { SnackbarHostState() }
 
     // Pantalla actual elegida en el menú; rememberSaveable la conserva al rotar
     var pantallaActual by rememberSaveable { mutableStateOf(Pantalla.INICIO) }
 
-    // Navegación desde el menú: Inicio y Pedidos muestran totales, así que se regenera el resumen
+    // Navegación desde el menú: cada pantalla pide a su ViewModel los datos actualizados
     val navegarA: (Pantalla) -> Unit = { destino ->
         pantallaActual = destino
-        if (destino == Pantalla.INICIO || destino == Pantalla.PEDIDOS) {
-            viewModel.generarResumen()
+        when (destino) {
+            Pantalla.INICIO, Pantalla.PEDIDOS -> mainViewModel.generarResumen()
+            Pantalla.PRODUCTOS -> consultaViewModel.cargarCatalogo()
+            Pantalla.CLIENTES -> Unit
         }
     }
 
@@ -50,11 +75,12 @@ fun PizzeriaRoute(
         navegarA(Pantalla.INICIO)
     }
 
-    // Muestra el resultado de cada operación (cliente registrado, pedido creado o rechazado)
+    // Resultado de un registro: se refresca el resumen y se muestra el mensaje
     LaunchedEffect(mensaje) {
         mensaje?.let {
+            mainViewModel.actualizarEstado()
             snackbarHostState.showSnackbar(it)
-            viewModel.mensajeMostrado()
+            registroViewModel.mensajeMostrado()
         }
     }
 
@@ -69,15 +95,16 @@ fun PizzeriaRoute(
         },
         snackbarHost = { SnackbarHost(snackbarHostState) }
     ) { innerPadding ->
-        // Los datos del ViewModel llegan a las pantallas y las acciones de los formularios vuelven al ViewModel
+        // Los datos de los ViewModels llegan a las pantallas y las acciones de los formularios vuelven a RegistroViewModel
         PizzeriaScreen(
             estado = estado,
+            productos = productos,
             pantalla = pantallaActual,
             modifier = Modifier.padding(innerPadding),
             cargando = cargando,
             mensajeCarga = mensajeCarga,
-            onRegistrarCliente = viewModel::registrarCliente,
-            onCrearPedido = viewModel::crearPedido
+            onRegistrarCliente = registroViewModel::registrarCliente,
+            onCrearPedido = registroViewModel::crearPedido
         )
     }
 }

@@ -24,7 +24,7 @@ import cl.duoc.pizzeriaapp.model.Producto
 import cl.duoc.pizzeriaapp.ui.components.BarraProgreso
 import cl.duoc.pizzeriaapp.ui.components.CargaPantallaCompleta
 import cl.duoc.pizzeriaapp.ui.navigation.Pantalla
-import cl.duoc.pizzeriaapp.ui.viewmodel.PizzeriaViewModel
+import cl.duoc.pizzeriaapp.ui.viewmodel.MainViewModel
 import kotlinx.coroutines.flow.first
 
 // Duración de las transiciones (milisegundos): la salida es más corta para que el cambio se sienta ágil
@@ -32,12 +32,13 @@ private const val DURACION_FADE_IN = 500
 private const val DURACION_FADE_OUT = 300
 
 // Contenedor de pantallas: muestra la pantalla elegida en el menú desplegable de la barra superior
-// Recibe el estado desde MainActivity (que lo observa en el ViewModel); null mientras se cargan los datos
-// Las acciones de los formularios se delegan al ViewModel mediante los callbacks
-// cargando y mensajeCarga vienen del LiveData del ViewModel y controlan las notificaciones de progreso
+// Recibe el estado (MainViewModel) y el catálogo (ConsultaViewModel) desde PizzeriaRoute; estado es null mientras se cargan los datos
+// Las acciones de los formularios se delegan a RegistroViewModel mediante los callbacks
+// cargando y mensajeCarga combinan el progreso de los tres ViewModels
 @Composable
 fun PizzeriaScreen(
     estado: EstadoPizzeria?,
+    productos: List<Producto>,
     pantalla: Pantalla,
     modifier: Modifier = Modifier,
     cargando: Boolean = false,
@@ -48,7 +49,7 @@ fun PizzeriaScreen(
     // Carga inicial: todavía no hay datos, el indicador circular ocupa toda la pantalla
     if (estado == null) {
         CargaPantallaCompleta(
-            mensaje = mensajeCarga ?: PizzeriaViewModel.MENSAJE_CARGA_INICIAL,
+            mensaje = mensajeCarga ?: MainViewModel.MENSAJE_CARGA_INICIAL,
             modifier = modifier
         )
         return
@@ -96,7 +97,7 @@ fun PizzeriaScreen(
                     cargando = cargando,
                     onRegistrarCliente = onRegistrarCliente
                 )
-                Pantalla.PRODUCTOS -> ProductosScreen(estado = estado)
+                Pantalla.PRODUCTOS -> ProductosScreen(productos = productos)
                 Pantalla.PEDIDOS -> PedidosScreen(
                     estado = estado,
                     cargando = cargando,

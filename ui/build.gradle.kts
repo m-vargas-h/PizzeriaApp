@@ -40,7 +40,7 @@ dependencies {
     implementation(libs.androidx.compose.material.icons.core)
     debugImplementation(libs.androidx.compose.ui.tooling)
 
-    // ViewModel y LiveData: api porque MainActivity (módulo app) crea el PizzeriaViewModel con by viewModels()
+    // ViewModel y LiveData: api porque MainActivity (módulo app) crea los ViewModels con by viewModels()
     api(libs.androidx.lifecycle.viewmodel.ktx)
     api(libs.androidx.lifecycle.livedata.ktx)
 
