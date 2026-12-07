@@ -51,5 +51,10 @@ dependencies {
     // Coroutines: viewModelScope lanza la carga en el hilo principal de Android
     implementation(libs.kotlinx.coroutines.android)
 
+    // Pruebas unitarias de los ViewModels (JVM) con repositorios falsos y de integración con los reales
+    testImplementation(libs.junit)
+    testImplementation(libs.kotlinx.coroutines.test)
+    testImplementation(libs.androidx.arch.core.testing)
+
     coreLibraryDesugaring(libs.desugar.jdk.libs)
 }
