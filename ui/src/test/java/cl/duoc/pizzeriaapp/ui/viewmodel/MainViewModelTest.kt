@@ -7,6 +7,7 @@ import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
@@ -56,6 +57,42 @@ class MainViewModelTest {
         assertEquals(2, viewModel.estado.value?.totalClientes)
         assertEquals("Luis Rojas", viewModel.estado.value?.ultimoCliente?.nombre)
         assertEquals(MainViewModel.MENSAJE_RESUMEN, viewModel.mensajeCarga.value)
+    }
+
+    @Test
+    fun `si la carga inicial falla se informa el error y se oculta el progreso`() = runTest(mainDispatcherRule.dispatcher) {
+        val viewModel = MainViewModel(FakeResumenRepository(fallar = true))
+        advanceUntilIdle()
+
+        assertEquals(MainViewModel.ERROR_CARGA, viewModel.mensaje.value)
+        assertNull(viewModel.estado.value)
+        assertFalse(viewModel.cargando.value == true)
+    }
+
+    @Test
+    fun `despues de un error generarResumen vuelve a intentar y carga el estado`() = runTest(mainDispatcherRule.dispatcher) {
+        val repositorio = FakeResumenRepository(fallar = true)
+        val viewModel = MainViewModel(repositorio)
+        advanceUntilIdle()
+
+        repositorio.fallar = false
+        viewModel.generarResumen()
+        advanceUntilIdle()
+
+        assertEquals(1, viewModel.estado.value?.totalClientes)
+    }
+
+    @Test
+    fun `generarResumen durante la carga inicial se ignora`() = runTest(mainDispatcherRule.dispatcher) {
+        val repositorio = FakeResumenRepository(demoraMs = 1000L)
+        val viewModel = MainViewModel(repositorio)
+        runCurrent()
+
+        viewModel.generarResumen()   // la carga inicial sigue en curso
+        advanceUntilIdle()
+
+        // Si se hubiera aceptado, el último mensaje de progreso sería el del resumen
+        assertEquals(MainViewModel.MENSAJE_CARGA_INICIAL, viewModel.mensajeCarga.value)
     }
 
     @Test

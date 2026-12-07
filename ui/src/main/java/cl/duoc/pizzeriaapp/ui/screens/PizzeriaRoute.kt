@@ -35,6 +35,9 @@ fun PizzeriaRoute(
     val estado by mainViewModel.estado.observeAsState()
     val productos by consultaViewModel.productos.observeAsState(emptyList())
     val mensaje by registroViewModel.mensaje.observeAsState()
+    // Errores de la carga del resumen o del catálogo (los publica BaseViewModel.ejecutar)
+    val errorMain by mainViewModel.mensaje.observeAsState()
+    val errorConsulta by consultaViewModel.mensaje.observeAsState()
 
     // Notificación de progreso: se muestra si cualquiera de los ViewModels está esperando al módulo :data
     val cargandoMain by mainViewModel.cargando.observeAsState(false)
@@ -81,6 +84,20 @@ fun PizzeriaRoute(
             mainViewModel.actualizarEstado()
             snackbarHostState.showSnackbar(it)
             registroViewModel.mensajeMostrado()
+        }
+    }
+
+    // Errores de MainViewModel y ConsultaViewModel: solo se informan en el Snackbar
+    LaunchedEffect(errorMain) {
+        errorMain?.let {
+            snackbarHostState.showSnackbar(it)
+            mainViewModel.mensajeMostrado()
+        }
+    }
+    LaunchedEffect(errorConsulta) {
+        errorConsulta?.let {
+            snackbarHostState.showSnackbar(it)
+            consultaViewModel.mensajeMostrado()
         }
     }
 

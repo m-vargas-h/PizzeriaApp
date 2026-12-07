@@ -36,6 +36,17 @@ class ConsultaViewModelTest {
     }
 
     @Test
+    fun `si el catalogo no se puede cargar se informa el error`() = runTest(mainDispatcherRule.dispatcher) {
+        val viewModel = ConsultaViewModel(FakeProductoRepository(fallar = true))
+        viewModel.cargarCatalogo()
+        advanceUntilIdle()
+
+        assertEquals(ConsultaViewModel.ERROR_CATALOGO, viewModel.mensaje.value)
+        assertTrue(viewModel.productos.value!!.isEmpty())
+        assertFalse(viewModel.cargando.value == true)
+    }
+
+    @Test
     fun `pizzas y combos aplican promocion y las bebidas no`() = runTest(mainDispatcherRule.dispatcher) {
         val viewModel = ConsultaViewModel(FakeProductoRepository())
         viewModel.cargarCatalogo()

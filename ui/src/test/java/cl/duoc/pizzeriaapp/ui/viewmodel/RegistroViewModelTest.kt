@@ -23,8 +23,9 @@ class RegistroViewModelTest {
     @get:Rule
     val mainDispatcherRule = MainDispatcherRule()
 
+    private val clienteRepository = FakeClienteRepository()
     private val pedidoRepository = FakePedidoRepository()
-    private val viewModel = RegistroViewModel(FakeClienteRepository(), pedidoRepository)
+    private val viewModel = RegistroViewModel(clienteRepository, pedidoRepository)
     private val pepperoni = crearMenu().first { it.nombre == "Pepperoni" }
 
     // --- Validación del formulario de cliente ---
@@ -126,6 +127,44 @@ class RegistroViewModelTest {
         advanceUntilIdle()
         assertTrue(viewModel.mensaje.value!!.contains("debe estar entre 1 y 100"))
         assertFalse(viewModel.cargando.value == true)
+    }
+
+    // --- Manejo de errores y operaciones simultáneas (retroalimentación semana 6) ---
+
+    @Test
+    fun `un error inesperado al registrar se informa sin cerrar la app`() = runTest(mainDispatcherRule.dispatcher) {
+        clienteRepository.fallar = true
+        viewModel.registrarCliente("Camila Torres", "912345678", "camila@mail.cl", "")
+        advanceUntilIdle()
+        assertEquals(RegistroViewModel.ERROR_REGISTRO, viewModel.mensaje.value)
+        assertFalse(viewModel.cargando.value == true)
+    }
+
+    @Test
+    fun `un error inesperado al crear un pedido se informa sin cerrar la app`() = runTest(mainDispatcherRule.dispatcher) {
+        pedidoRepository.fallar = true
+        viewModel.crearPedido(clienteDePrueba(), pepperoni, 1, "")
+        advanceUntilIdle()
+        assertEquals(RegistroViewModel.ERROR_PEDIDO, viewModel.mensaje.value)
+        assertFalse(viewModel.cargando.value == true)
+    }
+
+    @Test
+    fun `un segundo registro mientras el primero esta en curso se ignora`() = runTest(mainDispatcherRule.dispatcher) {
+        viewModel.registrarCliente("Camila Torres", "912345678", "camila@mail.cl", "")
+        viewModel.registrarCliente("Luis Rojas", "987654321", "luis@mail.cl", "")
+        advanceUntilIdle()
+        assertEquals(1, clienteRepository.obtenerClientes().size)
+        assertEquals("Cliente registrado: Camila Torres", viewModel.mensaje.value)
+    }
+
+    @Test
+    fun `terminada una operacion se acepta la siguiente`() = runTest(mainDispatcherRule.dispatcher) {
+        viewModel.registrarCliente("Camila Torres", "912345678", "camila@mail.cl", "")
+        advanceUntilIdle()
+        viewModel.registrarCliente("Luis Rojas", "987654321", "luis@mail.cl", "")
+        advanceUntilIdle()
+        assertEquals(2, clienteRepository.obtenerClientes().size)
     }
 
     @Test

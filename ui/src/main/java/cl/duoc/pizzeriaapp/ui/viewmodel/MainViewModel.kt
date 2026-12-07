@@ -2,10 +2,8 @@ package cl.duoc.pizzeriaapp.ui.viewmodel
 
 import androidx.lifecycle.LiveData
 import androidx.lifecycle.MutableLiveData
-import androidx.lifecycle.viewModelScope
 import cl.duoc.pizzeriaapp.data.EstadoPizzeria
 import cl.duoc.pizzeriaapp.data.repository.ResumenRepository
-import kotlinx.coroutines.launch
 
 // ViewModel de la pantalla de inicio: carga inicial y resumen de la jornada (totales, último cliente)
 // El mismo estado alimenta las listas de Clientes y Pedidos
@@ -19,18 +17,17 @@ class MainViewModel(
     val estado: LiveData<EstadoPizzeria> = _estado
 
     init {
-        // viewModelScope: la corrutina se cancela sola si el ViewModel se destruye
-        viewModelScope.launch {
-            _estado.value = conProgreso(MENSAJE_CARGA_INICIAL) { resumenRepository.cargarDatosIniciales() }
+        ejecutar(MENSAJE_CARGA_INICIAL, ERROR_CARGA) {
+            _estado.value = resumenRepository.cargarDatosIniciales()
         }
     }
 
     // Se llama al entrar a Inicio o Pedidos: recalcula el resumen con el estado actual de la jornada
+    // Si la carga inicial falló, este mismo llamado vuelve a intentarla (la fuente carga al primer uso exitoso)
+    // Si ya hay una operación en curso se ignora: su resultado trae el estado actualizado
     fun generarResumen() {
-        // Si ya hay una operación en curso, su resultado trae el estado actualizado
-        if (cargando.value == true) return
-        viewModelScope.launch {
-            _estado.value = conProgreso(MENSAJE_RESUMEN) { resumenRepository.generarResumen() }
+        ejecutar(MENSAJE_RESUMEN, ERROR_RESUMEN) {
+            _estado.value = resumenRepository.generarResumen()
         }
     }
 
@@ -42,5 +39,7 @@ class MainViewModel(
     companion object {
         const val MENSAJE_CARGA_INICIAL = "Cargando datos..."
         const val MENSAJE_RESUMEN = "Generando resumen..."
+        const val ERROR_CARGA = "No se pudieron cargar los datos. Vuelve a Inicio desde el menú para reintentar."
+        const val ERROR_RESUMEN = "No se pudo generar el resumen."
     }
 }

@@ -29,18 +29,24 @@ fun estadoDePrueba(clientes: List<Cliente> = listOf(clienteDePrueba())) = Estado
     repartidores = emptyList()
 )
 
+// fallar = true simula un error inesperado de la fuente de datos (por ejemplo, sin conexión)
+private fun errorSimulado(): Nothing = throw IllegalStateException("Fuente de datos no disponible")
+
 class FakeResumenRepository(
     var estado: EstadoPizzeria = estadoDePrueba(),
-    private val demoraMs: Long = 0L
+    private val demoraMs: Long = 0L,
+    var fallar: Boolean = false
 ) : ResumenRepository {
 
     override suspend fun cargarDatosIniciales(): EstadoPizzeria {
         delay(demoraMs)
+        if (fallar) errorSimulado()
         return estado
     }
 
     override suspend fun generarResumen(): EstadoPizzeria {
         delay(demoraMs)
+        if (fallar) errorSimulado()
         return estado
     }
 
@@ -48,11 +54,12 @@ class FakeResumenRepository(
 }
 
 // Imita al Registro real: datos vacíos toman valores por defecto y un cliente repetido no se duplica
-class FakeClienteRepository : ClienteRepository {
+class FakeClienteRepository(var fallar: Boolean = false) : ClienteRepository {
 
     private val clientes = mutableListOf<Cliente>()
 
     override suspend fun registrarCliente(nombre: String, telefono: String, correo: String, direccion: String): Cliente {
+        if (fallar) errorSimulado()
         val cliente = Cliente(
             nombre,
             telefono.ifBlank { TELEFONO_POR_DEFECTO },
@@ -66,11 +73,12 @@ class FakeClienteRepository : ClienteRepository {
 }
 
 // rechazar = true simula falta de ingredientes en el inventario
-class FakePedidoRepository(var rechazar: Boolean = false) : PedidoRepository {
+class FakePedidoRepository(var rechazar: Boolean = false, var fallar: Boolean = false) : PedidoRepository {
 
     private val pedidos = mutableListOf<Pedido>()
 
     override suspend fun crearPedido(cliente: Cliente, producto: Producto, cantidad: Int, notas: String): Pedido {
+        if (fallar) errorSimulado()
         // ItemPedido valida la cantidad igual que en la app real (IllegalArgumentException)
         val pedido = Pedido(
             idPedido = 1001L + pedidos.size,
@@ -86,7 +94,13 @@ class FakePedidoRepository(var rechazar: Boolean = false) : PedidoRepository {
     override suspend fun obtenerPedidos(): List<Pedido> = pedidos.toList()
 }
 
-class FakeProductoRepository(private val catalogo: List<Producto> = crearMenu()) : ProductoRepository {
+class FakeProductoRepository(
+    private val catalogo: List<Producto> = crearMenu(),
+    var fallar: Boolean = false
+) : ProductoRepository {
 
-    override suspend fun obtenerCatalogo(): List<Producto> = catalogo
+    override suspend fun obtenerCatalogo(): List<Producto> {
+        if (fallar) errorSimulado()
+        return catalogo
+    }
 }
