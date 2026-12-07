@@ -23,15 +23,17 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import cl.duoc.pizzeriaapp.model.Cliente
-import cl.duoc.pizzeriaapp.model.ItemPedido
 import cl.duoc.pizzeriaapp.model.Producto
+import cl.duoc.pizzeriaapp.ui.viewmodel.ValidacionPedido
 import cl.duoc.pizzeriaapp.utils.formatearPesos
 
 // Formulario para crear un pedido de un producto: cliente y producto se eligen de las listas registradas
+// La validación la hace RegistroViewModel (validar); el Composable solo muestra el resultado
 @Composable
 fun FormularioPedido(
     clientes: List<Cliente>,
     productos: List<Producto>,
+    validar: (cliente: Cliente?, producto: Producto?, cantidadTexto: String) -> ValidacionPedido,
     onCrear: (cliente: Cliente, producto: Producto, cantidad: Int, notas: String) -> Unit,
     onCerrar: () -> Unit
 ) {
@@ -40,11 +42,10 @@ fun FormularioPedido(
     var cantidadTexto by rememberSaveable { mutableStateOf("1") }
     var notas by rememberSaveable { mutableStateOf("") }
 
-    // Mismo rango que valida ItemPedido en el modelo
-    val cantidad = cantidadTexto.toIntOrNull()
-    val cantidadValida = cantidad != null && cantidad in ItemPedido.RANGO_CANTIDAD
+    val validacion = validar(cliente, producto, cantidadTexto)
     val clienteElegido = cliente
     val productoElegido = producto
+    val cantidad = validacion.cantidad
 
     AlertDialog(
         onDismissRequest = onCerrar,
@@ -70,12 +71,8 @@ fun FormularioPedido(
                     onValueChange = { cantidadTexto = it },
                     label = { Text("Cantidad") },
                     singleLine = true,
-                    isError = !cantidadValida,
-                    supportingText = {
-                        if (!cantidadValida) {
-                            Text("Entre ${ItemPedido.RANGO_CANTIDAD.first} y ${ItemPedido.RANGO_CANTIDAD.last}")
-                        }
-                    },
+                    isError = validacion.errorCantidad != null,
+                    supportingText = { validacion.errorCantidad?.let { Text(it) } },
                     keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number)
                 )
                 OutlinedTextField(
@@ -94,7 +91,7 @@ fun FormularioPedido(
                         onCerrar()
                     }
                 },
-                enabled = clienteElegido != null && productoElegido != null && cantidadValida
+                enabled = validacion.esValido
             ) { Text("Crear pedido") }
         },
         dismissButton = {

@@ -25,6 +25,9 @@ import cl.duoc.pizzeriaapp.ui.components.BarraProgreso
 import cl.duoc.pizzeriaapp.ui.components.CargaPantallaCompleta
 import cl.duoc.pizzeriaapp.ui.navigation.Pantalla
 import cl.duoc.pizzeriaapp.ui.viewmodel.MainViewModel
+import cl.duoc.pizzeriaapp.ui.viewmodel.ProductoConsulta
+import cl.duoc.pizzeriaapp.ui.viewmodel.ValidacionCliente
+import cl.duoc.pizzeriaapp.ui.viewmodel.ValidacionPedido
 import kotlinx.coroutines.flow.first
 
 // Duración de las transiciones (milisegundos): la salida es más corta para que el cambio se sienta ágil
@@ -38,13 +41,15 @@ private const val DURACION_FADE_OUT = 300
 @Composable
 fun PizzeriaScreen(
     estado: EstadoPizzeria?,
-    productos: List<Producto>,
+    productos: List<ProductoConsulta>,
     pantalla: Pantalla,
     modifier: Modifier = Modifier,
     cargando: Boolean = false,
     mensajeCarga: String? = null,
     onRegistrarCliente: (nombre: String, telefono: String, correo: String, direccion: String) -> Unit = { _, _, _, _ -> },
-    onCrearPedido: (cliente: Cliente, producto: Producto, cantidad: Int, notas: String) -> Unit = { _, _, _, _ -> }
+    onCrearPedido: (cliente: Cliente, producto: Producto, cantidad: Int, notas: String) -> Unit = { _, _, _, _ -> },
+    validarCliente: (nombre: String, telefono: String, correo: String) -> ValidacionCliente,
+    validarPedido: (cliente: Cliente?, producto: Producto?, cantidadTexto: String) -> ValidacionPedido
 ) {
     // Carga inicial: todavía no hay datos, el indicador circular ocupa toda la pantalla
     if (estado == null) {
@@ -93,15 +98,17 @@ fun PizzeriaScreen(
             when (pantallaMostrada) {
                 Pantalla.INICIO -> InicioScreen(estado = estado)
                 Pantalla.CLIENTES -> ClientesScreen(
-                    estado = estado,
+                    usuarios = estado.usuarios,
                     cargando = cargando,
-                    onRegistrarCliente = onRegistrarCliente
+                    onRegistrarCliente = onRegistrarCliente,
+                    validarCliente = validarCliente
                 )
                 Pantalla.PRODUCTOS -> ProductosScreen(productos = productos)
                 Pantalla.PEDIDOS -> PedidosScreen(
                     estado = estado,
                     cargando = cargando,
-                    onCrearPedido = onCrearPedido
+                    onCrearPedido = onCrearPedido,
+                    validarPedido = validarPedido
                 )
             }
         }

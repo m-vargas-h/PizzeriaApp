@@ -1,12 +1,15 @@
 package cl.duoc.pizzeriaapp.data
 
 import cl.duoc.pizzeriaapp.model.Cliente
+import cl.duoc.pizzeriaapp.model.EstadoPedido
 import cl.duoc.pizzeriaapp.model.Pedido
 import cl.duoc.pizzeriaapp.model.Producto
 import cl.duoc.pizzeriaapp.model.Repartidor
+import cl.duoc.pizzeriaapp.model.Usuario
 
 // Fotografía de la jornada que se entrega a la UI: listas de solo lectura
 // Cada cambio en la jornada genera un estado nuevo, que el ViewModel publica en su LiveData
+// Los cálculos del resumen viven aquí (Model), así las vistas solo muestran los valores
 data class EstadoPizzeria(
     val catalogo: List<Producto>,
     val pedidos: List<Pedido>,
@@ -19,4 +22,13 @@ data class EstadoPizzeria(
 
     // Registro conserva el orden de registro: el último de la lista es el más reciente
     val ultimoCliente: Cliente? get() = clientes.lastOrNull()
+
+    // Polimorfismo: clientes y repartidores se listan juntos como Usuario
+    val usuarios: List<Usuario> get() = clientes + repartidores
+
+    // Totales del día: los pedidos rechazados no suman al total vendido
+    val pedidosEntregados: Int get() = pedidos.count { it.estado == EstadoPedido.ENTREGADO }
+    val pedidosRechazados: Int get() = pedidos.count { it.estado == EstadoPedido.RECHAZADO }
+    val pedidosEnCurso: Int get() = totalPedidos - pedidosEntregados - pedidosRechazados
+    val totalVendido: Long get() = pedidos.filter { it.estado != EstadoPedido.RECHAZADO }.sumOf { it.total }
 }

@@ -18,24 +18,24 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
-import cl.duoc.pizzeriaapp.data.EstadoPizzeria
 import cl.duoc.pizzeriaapp.model.Usuario
 import cl.duoc.pizzeriaapp.ui.components.FormularioCliente
 import cl.duoc.pizzeriaapp.ui.components.TituloSeccion
+import cl.duoc.pizzeriaapp.ui.viewmodel.ValidacionCliente
 
 // Gestión de clientes: registro de clientes y listado de usuarios (clientes y repartidores)
+// Vista sin lógica: recibe la lista ya armada y delega registro y validación a RegistroViewModel
 @Composable
 fun ClientesScreen(
-    estado: EstadoPizzeria,
+    usuarios: List<Usuario>,
     modifier: Modifier = Modifier,
     // Mientras hay una operación en curso, el botón se deshabilita para evitar registros duplicados
     cargando: Boolean = false,
-    onRegistrarCliente: (nombre: String, telefono: String, correo: String, direccion: String) -> Unit
+    onRegistrarCliente: (nombre: String, telefono: String, correo: String, direccion: String) -> Unit,
+    validarCliente: (nombre: String, telefono: String, correo: String) -> ValidacionCliente
 ) {
     // rememberSaveable: el formulario abierto se mantiene al rotar la pantalla
     var mostrarFormularioCliente by rememberSaveable { mutableStateOf(false) }
-    // Polimorfismo: clientes y repartidores se tratan como Usuario
-    val usuarios: List<Usuario> = estado.clientes + estado.repartidores
 
     LazyColumn(
         modifier = modifier.fillMaxSize(),
@@ -57,6 +57,7 @@ fun ClientesScreen(
 
     if (mostrarFormularioCliente) {
         FormularioCliente(
+            validar = validarCliente,
             onRegistrar = onRegistrarCliente,
             onCerrar = { mostrarFormularioCliente = false }
         )

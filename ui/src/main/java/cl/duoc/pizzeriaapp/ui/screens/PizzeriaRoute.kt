@@ -104,7 +104,9 @@ fun PizzeriaRoute(
             cargando = cargando,
             mensajeCarga = mensajeCarga,
             onRegistrarCliente = registroViewModel::registrarCliente,
-            onCrearPedido = registroViewModel::crearPedido
+            onCrearPedido = registroViewModel::crearPedido,
+            validarCliente = registroViewModel::validarCliente,
+            validarPedido = registroViewModel::validarPedido
         )
     }
 }

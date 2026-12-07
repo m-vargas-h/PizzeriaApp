@@ -31,22 +31,23 @@ import cl.duoc.pizzeriaapp.model.PeriodoPromocion
 import cl.duoc.pizzeriaapp.model.Producto
 import cl.duoc.pizzeriaapp.ui.components.FormularioPedido
 import cl.duoc.pizzeriaapp.ui.components.TituloSeccion
+import cl.duoc.pizzeriaapp.ui.viewmodel.ValidacionPedido
 import cl.duoc.pizzeriaapp.utils.formatearFecha
 import cl.duoc.pizzeriaapp.utils.formatearPesos
 
 // Gestión de pedidos: registro de pedidos nuevos, listado dinámico y totales del día
+// Los totales ya vienen calculados en EstadoPizzeria; crear y validar se delega a RegistroViewModel
 @Composable
 fun PedidosScreen(
     estado: EstadoPizzeria,
     modifier: Modifier = Modifier,
     // Mientras hay una operación en curso, el botón se deshabilita para evitar pedidos duplicados
     cargando: Boolean = false,
-    onCrearPedido: (cliente: Cliente, producto: Producto, cantidad: Int, notas: String) -> Unit
+    onCrearPedido: (cliente: Cliente, producto: Producto, cantidad: Int, notas: String) -> Unit,
+    validarPedido: (cliente: Cliente?, producto: Producto?, cantidadTexto: String) -> ValidacionPedido
 ) {
     // rememberSaveable: el formulario abierto se mantiene al rotar la pantalla
     var mostrarFormularioPedido by rememberSaveable { mutableStateOf(false) }
-    val pedidos = estado.pedidos
-
     LazyColumn(
         modifier = modifier.fillMaxSize(),
         contentPadding = PaddingValues(16.dp),
@@ -63,16 +64,17 @@ fun PedidosScreen(
         }
         item { TituloSeccion("Pedidos del día") }
         // key + animateItem: un pedido nuevo aparece con fade in en la lista en vez de surgir de golpe
-        items(pedidos, key = { it.idPedido }) { pedido ->
+        items(estado.pedidos, key = { it.idPedido }) { pedido ->
             TarjetaPedido(pedido, modifier = Modifier.animateItem())
         }
-        item { ResumenDelDia(pedidos) }
+        item { ResumenDelDia(estado) }
     }
 
     if (mostrarFormularioPedido) {
         FormularioPedido(
             clientes = estado.clientes,
             productos = estado.catalogo,
+            validar = validarPedido,
             onCrear = onCrearPedido,
             onCerrar = { mostrarFormularioPedido = false }
         )
@@ -126,19 +128,16 @@ private fun colorEstado(estado: EstadoPedido): Color = when (estado) {
     else -> MaterialTheme.colorScheme.tertiary
 }
 
-// Totales del día: los pedidos rechazados no suman al total vendido
+// Totales del día (calculados en EstadoPizzeria): los pedidos rechazados no suman al total vendido
 @Composable
-private fun ResumenDelDia(pedidos: List<Pedido>) {
-    val validos = pedidos.filter { it.estado != EstadoPedido.RECHAZADO }
-    val entregados = pedidos.count { it.estado == EstadoPedido.ENTREGADO }
-    val rechazados = pedidos.size - validos.size
+private fun ResumenDelDia(estado: EstadoPizzeria) {
     Card(
         modifier = Modifier.fillMaxWidth(),
         colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.secondaryContainer)
     ) {
         Column(modifier = Modifier.padding(12.dp)) {
-            Text(text = "Entregados: $entregados | En curso: ${validos.size - entregados} | Rechazados: $rechazados")
-            Text(text = "Total vendido: ${formatearPesos(validos.sumOf { it.total })}", fontWeight = FontWeight.Bold)
+            Text(text = "Entregados: ${estado.pedidosEntregados} | En curso: ${estado.pedidosEnCurso} | Rechazados: ${estado.pedidosRechazados}")
+            Text(text = "Total vendido: ${formatearPesos(estado.totalVendido)}", fontWeight = FontWeight.Bold)
         }
     }
 }

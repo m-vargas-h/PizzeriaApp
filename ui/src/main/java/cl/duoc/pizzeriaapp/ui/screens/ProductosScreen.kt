@@ -16,28 +16,28 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
-import cl.duoc.pizzeriaapp.annotations.esPromocionable
 import cl.duoc.pizzeriaapp.model.Combo
 import cl.duoc.pizzeriaapp.model.PeriodoPromocion
 import cl.duoc.pizzeriaapp.model.Producto
 import cl.duoc.pizzeriaapp.ui.components.TituloSeccion
+import cl.duoc.pizzeriaapp.ui.viewmodel.ProductoConsulta
 import cl.duoc.pizzeriaapp.utils.formatearPesos
 
 // Catálogo de productos (lo entrega ConsultaViewModel): menú del día con precios, combos y productos promocionables
 @Composable
-fun ProductosScreen(productos: List<Producto>, modifier: Modifier = Modifier) {
+fun ProductosScreen(productos: List<ProductoConsulta>, modifier: Modifier = Modifier) {
     LazyColumn(
         modifier = modifier.fillMaxSize(),
         contentPadding = PaddingValues(16.dp),
         verticalArrangement = Arrangement.spacedBy(8.dp)
     ) {
         item { TituloSeccion("Menú del día") }
-        items(productos) { producto -> TarjetaProducto(producto) }
+        items(productos) { item -> TarjetaProducto(item.producto, item.aplicaPromocion) }
     }
 }
 
 @Composable
-private fun TarjetaProducto(producto: Producto) {
+private fun TarjetaProducto(producto: Producto, aplicaPromocion: Boolean) {
     Card(modifier = Modifier.fillMaxWidth()) {
         Column(modifier = Modifier.padding(12.dp)) {
             Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
@@ -51,8 +51,8 @@ private fun TarjetaProducto(producto: Producto) {
                     style = MaterialTheme.typography.bodySmall
                 )
             }
-            // Anotaciones: @Promocionable leída con reflection
-            if (esPromocionable(producto)) {
+            // aplicaPromocion viene resuelto desde ConsultaViewModel (@Promocionable)
+            if (aplicaPromocion) {
                 Text(
                     text = "★ Aplica ${PeriodoPromocion.NOMBRE}",
                     style = MaterialTheme.typography.bodySmall,

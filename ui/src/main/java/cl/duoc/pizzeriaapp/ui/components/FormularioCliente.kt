@@ -14,13 +14,13 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
-import cl.duoc.pizzeriaapp.utils.esCorreoValido
-import cl.duoc.pizzeriaapp.utils.esTelefonoValido
+import cl.duoc.pizzeriaapp.ui.viewmodel.ValidacionCliente
 
-// Formulario para registrar un cliente; valida en vivo con las funciones del módulo :utils
-// Teléfono y correo son opcionales: si quedan vacíos, Registro asigna los valores por defecto
+// Formulario para registrar un cliente: solo guarda lo que se escribe y muestra los errores
+// La validación la hace RegistroViewModel (validar), así el Composable no tiene reglas de negocio
 @Composable
 fun FormularioCliente(
+    validar: (nombre: String, telefono: String, correo: String) -> ValidacionCliente,
     onRegistrar: (nombre: String, telefono: String, correo: String, direccion: String) -> Unit,
     onCerrar: () -> Unit
 ) {
@@ -29,9 +29,7 @@ fun FormularioCliente(
     var correo by rememberSaveable { mutableStateOf("") }
     var direccion by rememberSaveable { mutableStateOf("") }
 
-    val telefonoInvalido = telefono.isNotBlank() && !esTelefonoValido(telefono)
-    val correoInvalido = correo.isNotBlank() && !esCorreoValido(correo)
-    val formularioValido = nombre.isNotBlank() && !telefonoInvalido && !correoInvalido
+    val validacion = validar(nombre, telefono, correo)
 
     AlertDialog(
         onDismissRequest = onCerrar,
@@ -49,8 +47,8 @@ fun FormularioCliente(
                     onValueChange = { telefono = it },
                     label = { Text("Teléfono") },
                     singleLine = true,
-                    isError = telefonoInvalido,
-                    supportingText = { if (telefonoInvalido) Text("Formato: +56 9 12345678") },
+                    isError = validacion.errorTelefono != null,
+                    supportingText = { validacion.errorTelefono?.let { Text(it) } },
                     keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Phone)
                 )
                 OutlinedTextField(
@@ -58,8 +56,8 @@ fun FormularioCliente(
                     onValueChange = { correo = it },
                     label = { Text("Correo") },
                     singleLine = true,
-                    isError = correoInvalido,
-                    supportingText = { if (correoInvalido) Text("Formato: nombre@dominio.cl") },
+                    isError = validacion.errorCorreo != null,
+                    supportingText = { validacion.errorCorreo?.let { Text(it) } },
                     keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Email)
                 )
                 OutlinedTextField(
@@ -77,7 +75,7 @@ fun FormularioCliente(
                     onRegistrar(nombre, telefono, correo, direccion)
                     onCerrar()
                 },
-                enabled = formularioValido
+                enabled = validacion.esValido
             ) { Text("Registrar") }
         },
         dismissButton = {
