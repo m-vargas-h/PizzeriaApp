@@ -37,8 +37,12 @@ fun FormularioPedido(
     onCrear: (cliente: Cliente, producto: Producto, cantidad: Int, notas: String) -> Unit,
     onCerrar: () -> Unit
 ) {
-    var cliente by remember { mutableStateOf<Cliente?>(null) }
-    var producto by remember { mutableStateOf<Producto?>(null) }
+    // rememberSaveable con el índice elegido: la selección se conserva al rotar la pantalla
+    // (Cliente y Producto no son Parcelable; guardar su posición en la lista es la solución más simple)
+    var indiceCliente by rememberSaveable { mutableStateOf<Int?>(null) }
+    var indiceProducto by rememberSaveable { mutableStateOf<Int?>(null) }
+    val cliente = indiceCliente?.let { clientes.getOrNull(it) }
+    val producto = indiceProducto?.let { productos.getOrNull(it) }
     var cantidadTexto by rememberSaveable { mutableStateOf("1") }
     var notas by rememberSaveable { mutableStateOf("") }
 
@@ -57,14 +61,14 @@ fun FormularioPedido(
                     seleccionado = cliente,
                     opciones = clientes,
                     texto = { it.nombre },
-                    onSeleccionar = { cliente = it }
+                    onSeleccionar = { indiceCliente = clientes.indexOf(it) }
                 )
                 Selector(
                     etiqueta = "Producto",
                     seleccionado = producto,
                     opciones = productos,
                     texto = { "${it.nombre} - ${formatearPesos(it.precio)}" },
-                    onSeleccionar = { producto = it }
+                    onSeleccionar = { indiceProducto = productos.indexOf(it) }
                 )
                 OutlinedTextField(
                     value = cantidadTexto,
