@@ -4,15 +4,22 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Share
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
+import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
@@ -51,7 +58,8 @@ fun PedidosScreen(
     onCrearPedido: (cliente: Cliente, producto: Producto, cantidad: Int, notas: String) -> Unit,
     validarPedido: (cliente: Cliente?, producto: Producto?, cantidadTexto: String) -> ValidacionPedido,
     onActualizarPedido: (Pedido) -> Unit = {},
-    onCancelarPedido: (Pedido) -> Unit = {}
+    onCancelarPedido: (Pedido) -> Unit = {},
+    onExportarPedidos: () -> Unit = {}
 ) {
     // rememberSaveable: el formulario abierto se mantiene al rotar la pantalla
     var mostrarFormularioPedido by rememberSaveable { mutableStateOf(false) }
@@ -64,12 +72,27 @@ fun PedidosScreen(
         verticalArrangement = Arrangement.spacedBy(8.dp)
     ) {
         item {
-            Button(
-                onClick = { mostrarFormularioPedido = true },
-                enabled = !cargando,
-                modifier = Modifier.fillMaxWidth()
-            ) {
-                Text("Nuevo pedido")
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                Button(
+                    onClick = { mostrarFormularioPedido = true },
+                    enabled = !cargando,
+                    modifier = Modifier.weight(1f)
+                ) {
+                    Text("Nuevo pedido")
+                }
+                // Exporta la lista a otra app (lee los pedidos mediante PedidosProvider)
+                OutlinedButton(
+                    onClick = onExportarPedidos,
+                    modifier = Modifier.weight(1f)
+                ) {
+                    Icon(
+                        imageVector = Icons.Filled.Share,
+                        contentDescription = null,
+                        modifier = Modifier.size(ButtonDefaults.IconSize)
+                    )
+                    Spacer(Modifier.width(ButtonDefaults.IconSpacing))
+                    Text("Exportar")
+                }
             }
         }
         item { TituloSeccion("Pedidos del día") }

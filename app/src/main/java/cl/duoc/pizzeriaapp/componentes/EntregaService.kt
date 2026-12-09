@@ -84,6 +84,9 @@ class EntregaService : Service() {
                 "Pedido #$idPedido entregado",
                 "${pedido.cliente.nombre}, tu pedido llegó. ¡Buen provecho!"
             )
+            // Aviso a la Activity visible (broadcast) y a quien observe el Content Provider (notifyChange)
+            PedidoActualizadoReceiver.enviar(this)
+            contentResolver.notifyChange(PedidosContract.CONTENT_URI, null)
         }
     }
 

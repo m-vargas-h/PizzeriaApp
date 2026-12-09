@@ -7,7 +7,12 @@ import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.activity.viewModels
+import androidx.core.content.ContextCompat
+import androidx.lifecycle.lifecycleScope
+import cl.duoc.pizzeriaapp.componentes.ConnectivityReceiver
 import cl.duoc.pizzeriaapp.componentes.EntregaService
+import cl.duoc.pizzeriaapp.componentes.ExportadorPedidos
+import cl.duoc.pizzeriaapp.componentes.PedidoActualizadoReceiver
 import cl.duoc.pizzeriaapp.ui.navigation.Pantalla
 import cl.duoc.pizzeriaapp.ui.screens.PizzeriaRoute
 import cl.duoc.pizzeriaapp.ui.theme.PizzeriaAppTheme
@@ -15,6 +20,9 @@ import cl.duoc.pizzeriaapp.ui.viewmodel.ConsultaViewModel
 import cl.duoc.pizzeriaapp.ui.viewmodel.MainViewModel
 import cl.duoc.pizzeriaapp.ui.viewmodel.PizzeriaViewModelFactory
 import cl.duoc.pizzeriaapp.ui.viewmodel.RegistroViewModel
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 
 // Base de las Activities de la app: cada Activity concreta solo indica qué Pantalla muestra
 // Crea los ViewModels con los repositorios de AppContainer (compartidos por todas las Activities)
@@ -38,6 +46,10 @@ abstract class PizzeriaActivity : ComponentActivity() {
     protected val registroViewModel: RegistroViewModel by viewModels { factory }
     protected val consultaViewModel: ConsultaViewModel by viewModels { factory }
 
+    // Broadcast Receivers registrados en tiempo de ejecución: escuchan solo mientras la Activity está visible
+    private val connectivityReceiver = ConnectivityReceiver(onWifiConectado = { mainViewModel.sincronizarPedidos() })
+    private val pedidoActualizadoReceiver = PedidoActualizadoReceiver(onPedidoActualizado = { mainViewModel.actualizarEstado() })
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
@@ -53,7 +65,8 @@ abstract class PizzeriaActivity : ComponentActivity() {
                     // Inicio es la Activity raíz: sin flecha atrás
                     onVolver = if (pantalla == Pantalla.INICIO) null else ::finish,
                     // Un pedido salió a reparto: se inicia el servicio que notifica al cliente
-                    onPedidoEnCamino = { idPedido -> EntregaService.iniciar(this@PizzeriaActivity, idPedido) }
+                    onPedidoEnCamino = { idPedido -> EntregaService.iniciar(this@PizzeriaActivity, idPedido) },
+                    onExportarPedidos = ::exportarPedidos
                 )
             }
         }
@@ -63,6 +76,38 @@ abstract class PizzeriaActivity : ComponentActivity() {
     override fun onRestart() {
         super.onRestart()
         mainViewModel.generarResumen()
+    }
+
+    // RECEIVER_NOT_EXPORTED: ninguna otra app puede enviarles broadcasts (los del sistema sí llegan)
+    override fun onStart() {
+        super.onStart()
+        ContextCompat.registerReceiver(
+            this, connectivityReceiver, ConnectivityReceiver.filtro(), ContextCompat.RECEIVER_NOT_EXPORTED
+        )
+        ContextCompat.registerReceiver(
+            this, pedidoActualizadoReceiver, PedidoActualizadoReceiver.filtro(), ContextCompat.RECEIVER_NOT_EXPORTED
+        )
+    }
+
+    // Se desregistran al dejar de estar visible, para evitar fugas de memoria
+    override fun onStop() {
+        unregisterReceiver(connectivityReceiver)
+        unregisterReceiver(pedidoActualizadoReceiver)
+        super.onStop()
+    }
+
+    // Lee los pedidos desde PedidosProvider (fuera del hilo principal) y los comparte con un intent implícito
+    private fun exportarPedidos() {
+        lifecycleScope.launch {
+            val csv = withContext(Dispatchers.IO) { ExportadorPedidos.leerComoCsv(contentResolver) }
+            val envio = Intent(Intent.ACTION_SEND).apply {
+                type = "text/plain"
+                putExtra(Intent.EXTRA_SUBJECT, "Pedidos del día - PizzeriaApp")
+                putExtra(Intent.EXTRA_TEXT, csv)
+            }
+            // createChooser: el usuario elige la app (correo, mensajería, Drive...)
+            startActivity(Intent.createChooser(envio, "Exportar pedidos"))
+        }
     }
 
     // Intent explícito: se indica la clase exacta de la Activity de destino

@@ -53,7 +53,8 @@ fun PizzeriaScreen(
     validarPedido: (cliente: Cliente?, producto: Producto?, cantidadTexto: String) -> ValidacionPedido,
     onNavegar: (Pantalla) -> Unit = {},
     onActualizarPedido: (Pedido) -> Unit = {},
-    onCancelarPedido: (Pedido) -> Unit = {}
+    onCancelarPedido: (Pedido) -> Unit = {},
+    onExportarPedidos: () -> Unit = {}
 ) {
     // Carga inicial: todavía no hay datos, el indicador circular ocupa toda la pantalla
     if (estado == null) {
@@ -115,7 +116,8 @@ fun PizzeriaScreen(
                     onCrearPedido = onCrearPedido,
                     validarPedido = validarPedido,
                     onActualizarPedido = onActualizarPedido,
-                    onCancelarPedido = onCancelarPedido
+                    onCancelarPedido = onCancelarPedido,
+                    onExportarPedidos = onExportarPedidos
                 )
             }
         }

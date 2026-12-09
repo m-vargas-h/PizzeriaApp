@@ -36,10 +36,22 @@ class MainViewModel(
         _estado.value = resumenRepository.estadoActual()
     }
 
+    // Llamado por ConnectivityReceiver al conectarse a Wi-Fi: recarga la jornada y avisa en el Snackbar
+    // Si ya hay una operación en curso se ignora (su resultado trae el estado actualizado)
+    fun sincronizarPedidos() {
+        ejecutar(MENSAJE_SINCRONIZACION, ERROR_SINCRONIZACION) {
+            val estado = resumenRepository.generarResumen()
+            _estado.value = estado
+            publicarMensaje("Wi-Fi conectado: ${estado.totalPedidos} pedidos sincronizados")
+        }
+    }
+
     companion object {
         const val MENSAJE_CARGA_INICIAL = "Cargando datos..."
         const val MENSAJE_RESUMEN = "Generando resumen..."
         const val ERROR_CARGA = "No se pudieron cargar los datos. Vuelve a Inicio desde el menú para reintentar."
         const val ERROR_RESUMEN = "No se pudo generar el resumen."
+        const val MENSAJE_SINCRONIZACION = "Sincronizando pedidos..."
+        const val ERROR_SINCRONIZACION = "No se pudieron sincronizar los pedidos."
     }
 }

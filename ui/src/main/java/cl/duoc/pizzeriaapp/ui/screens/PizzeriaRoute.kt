@@ -34,7 +34,9 @@ fun PizzeriaRoute(
     modifier: Modifier = Modifier,
     onVolver: (() -> Unit)? = null,
     // La Activity inicia EntregaService cuando un pedido sale a reparto
-    onPedidoEnCamino: (Long) -> Unit = {}
+    onPedidoEnCamino: (Long) -> Unit = {},
+    // La Activity lee los pedidos desde PedidosProvider y los comparte con otra app
+    onExportarPedidos: () -> Unit = {}
 ) {
     // observeAsState: cada vez que un LiveData publica un valor nuevo, la pantalla se recompone
     val estado by mainViewModel.estado.observeAsState()
@@ -83,7 +85,7 @@ fun PizzeriaRoute(
         }
     }
 
-    // Errores de MainViewModel y ConsultaViewModel: solo se informan en el Snackbar
+    // Mensajes de MainViewModel (errores y sincronización por Wi-Fi) y errores de ConsultaViewModel: se informan en el Snackbar
     LaunchedEffect(errorMain) {
         errorMain?.let {
             snackbarHostState.showSnackbar(it)
@@ -123,7 +125,8 @@ fun PizzeriaRoute(
             validarPedido = registroViewModel::validarPedido,
             onNavegar = onNavegar,
             onActualizarPedido = registroViewModel::actualizarPedido,
-            onCancelarPedido = registroViewModel::cancelarPedido
+            onCancelarPedido = registroViewModel::cancelarPedido,
+            onExportarPedidos = onExportarPedidos
         )
     }
 }
