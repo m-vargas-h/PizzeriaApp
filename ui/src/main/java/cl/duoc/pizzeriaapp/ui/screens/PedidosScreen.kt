@@ -9,16 +9,21 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
@@ -35,19 +40,24 @@ import cl.duoc.pizzeriaapp.ui.viewmodel.ValidacionPedido
 import cl.duoc.pizzeriaapp.utils.formatearFecha
 import cl.duoc.pizzeriaapp.utils.formatearPesos
 
-// Gestión de pedidos: registro de pedidos nuevos, listado dinámico y totales del día
-// Los totales ya vienen calculados en EstadoPizzeria; crear y validar se delega a RegistroViewModel
+// Gestión de pedidos: registro de pedidos nuevos, listado dinámico (LazyColumn) con acciones y totales del día
+// Los totales ya vienen calculados en EstadoPizzeria; crear, actualizar y cancelar se delega a RegistroViewModel
 @Composable
 fun PedidosScreen(
     estado: EstadoPizzeria,
     modifier: Modifier = Modifier,
-    // Mientras hay una operación en curso, el botón se deshabilita para evitar pedidos duplicados
+    // Mientras hay una operación en curso, los botones se deshabilitan para evitar acciones duplicadas
     cargando: Boolean = false,
     onCrearPedido: (cliente: Cliente, producto: Producto, cantidad: Int, notas: String) -> Unit,
-    validarPedido: (cliente: Cliente?, producto: Producto?, cantidadTexto: String) -> ValidacionPedido
+    validarPedido: (cliente: Cliente?, producto: Producto?, cantidadTexto: String) -> ValidacionPedido,
+    onActualizarPedido: (Pedido) -> Unit = {},
+    onCancelarPedido: (Pedido) -> Unit = {}
 ) {
     // rememberSaveable: el formulario abierto se mantiene al rotar la pantalla
     var mostrarFormularioPedido by rememberSaveable { mutableStateOf(false) }
+    // Pedido que espera confirmación de cancelación (null = sin diálogo)
+    var pedidoACancelar by remember { mutableStateOf<Pedido?>(null) }
+
     LazyColumn(
         modifier = modifier.fillMaxSize(),
         contentPadding = PaddingValues(16.dp),
@@ -65,7 +75,14 @@ fun PedidosScreen(
         item { TituloSeccion("Pedidos del día") }
         // key + animateItem: un pedido nuevo aparece con fade in en la lista en vez de surgir de golpe
         items(estado.pedidos, key = { it.idPedido }) { pedido ->
-            TarjetaPedido(pedido, modifier = Modifier.animateItem())
+            TarjetaPedido(
+                pedido = pedido,
+                estadoPedido = pedido.estado,
+                accionesHabilitadas = !cargando,
+                onActualizar = { onActualizarPedido(pedido) },
+                onCancelar = { pedidoACancelar = pedido },
+                modifier = Modifier.animateItem()
+            )
         }
         item { ResumenDelDia(estado) }
     }
@@ -79,17 +96,44 @@ fun PedidosScreen(
             onCerrar = { mostrarFormularioPedido = false }
         )
     }
+
+    pedidoACancelar?.let { pedido ->
+        AlertDialog(
+            onDismissRequest = { pedidoACancelar = null },
+            title = { Text("¿Cancelar el pedido #${pedido.idPedido}?") },
+            text = { Text("El pedido de ${pedido.cliente.nombre} quedará cancelado y no se podrá reactivar.") },
+            confirmButton = {
+                TextButton(onClick = {
+                    onCancelarPedido(pedido)
+                    pedidoACancelar = null
+                }) { Text("Cancelar pedido") }
+            },
+            dismissButton = {
+                TextButton(onClick = { pedidoACancelar = null }) { Text("Volver") }
+            }
+        )
+    }
 }
 
+// Título: cliente · descripción breve: estado · botones para actualizar o cancelar
+// estadoPedido se recibe aparte: Pedido cambia por dentro (mismo objeto), y con strong skipping
+// Compose solo vuelve a dibujar la tarjeta si cambia alguno de sus parámetros
 @Composable
-private fun TarjetaPedido(pedido: Pedido, modifier: Modifier = Modifier) {
+private fun TarjetaPedido(
+    pedido: Pedido,
+    estadoPedido: EstadoPedido,
+    accionesHabilitadas: Boolean,
+    onActualizar: () -> Unit,
+    onCancelar: () -> Unit,
+    modifier: Modifier = Modifier
+) {
     Card(modifier = modifier.fillMaxWidth()) {
         Column(modifier = Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(2.dp)) {
             Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
                 Text(text = "#${pedido.idPedido} - ${pedido.cliente.nombre}", fontWeight = FontWeight.Bold)
                 Text(
-                    text = pedido.estado.descripcion,
-                    color = colorEstado(pedido.estado),
+                    text = estadoPedido.descripcion,
+                    color = colorEstado(estadoPedido),
                     fontWeight = FontWeight.Bold
                 )
             }
@@ -117,18 +161,45 @@ private fun TarjetaPedido(pedido: Pedido, modifier: Modifier = Modifier) {
                 text = "Total: ${formatearPesos(pedido.total)} (IVA ${formatearPesos(pedido.iva)} incluido)",
                 fontWeight = FontWeight.SemiBold
             )
+            // Pedidos finalizados (entregado, rechazado o cancelado): sin acciones
+            if (!estadoPedido.esFinal) {
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(top = 6.dp),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.End)
+                ) {
+                    OutlinedButton(
+                        onClick = onCancelar,
+                        enabled = accionesHabilitadas && pedido.puedeCancelarse
+                    ) { Text("Cancelar") }
+                    Button(
+                        onClick = onActualizar,
+                        enabled = accionesHabilitadas && pedido.puedeAvanzar
+                    ) { Text(textoActualizar(estadoPedido)) }
+                }
+            }
         }
     }
+}
+
+// Texto del botón Actualizar: indica la siguiente etapa del pedido
+private fun textoActualizar(estado: EstadoPedido): String = when (estado) {
+    EstadoPedido.EN_PREPARACION -> "Marcar listo"
+    EstadoPedido.LISTO -> "Despachar"
+    EstadoPedido.EN_CAMINO -> "Marcar entregado"
+    else -> "Actualizar"
 }
 
 @Composable
 private fun colorEstado(estado: EstadoPedido): Color = when (estado) {
     EstadoPedido.RECHAZADO -> MaterialTheme.colorScheme.error
+    EstadoPedido.CANCELADO -> MaterialTheme.colorScheme.outline
     EstadoPedido.ENTREGADO -> MaterialTheme.colorScheme.primary
     else -> MaterialTheme.colorScheme.tertiary
 }
 
-// Totales del día (calculados en EstadoPizzeria): los pedidos rechazados no suman al total vendido
+// Totales del día (calculados en EstadoPizzeria): los pedidos rechazados y cancelados no suman al total vendido
 @Composable
 private fun ResumenDelDia(estado: EstadoPizzeria) {
     Card(
@@ -136,7 +207,8 @@ private fun ResumenDelDia(estado: EstadoPizzeria) {
         colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.secondaryContainer)
     ) {
         Column(modifier = Modifier.padding(12.dp)) {
-            Text(text = "Entregados: ${estado.pedidosEntregados} | En curso: ${estado.pedidosEnCurso} | Rechazados: ${estado.pedidosRechazados}")
+            Text(text = "Entregados: ${estado.pedidosEntregados} | En curso: ${estado.pedidosEnCurso}")
+            Text(text = "Rechazados: ${estado.pedidosRechazados} | Cancelados: ${estado.pedidosCancelados}")
             Text(text = "Total vendido: ${formatearPesos(estado.totalVendido)}", fontWeight = FontWeight.Bold)
         }
     }

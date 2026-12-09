@@ -32,12 +32,15 @@ fun PizzeriaRoute(
     consultaViewModel: ConsultaViewModel,
     onNavegar: (Pantalla) -> Unit,
     modifier: Modifier = Modifier,
-    onVolver: (() -> Unit)? = null
+    onVolver: (() -> Unit)? = null,
+    // La Activity inicia EntregaService cuando un pedido sale a reparto
+    onPedidoEnCamino: (Long) -> Unit = {}
 ) {
     // observeAsState: cada vez que un LiveData publica un valor nuevo, la pantalla se recompone
     val estado by mainViewModel.estado.observeAsState()
     val productos by consultaViewModel.productos.observeAsState(emptyList())
     val mensaje by registroViewModel.mensaje.observeAsState()
+    val pedidoEnCamino by registroViewModel.pedidoEnCamino.observeAsState()
     // Errores de la carga del resumen o del catálogo (los publica BaseViewModel.ejecutar)
     val errorMain by mainViewModel.mensaje.observeAsState()
     val errorConsulta by consultaViewModel.mensaje.observeAsState()
@@ -69,6 +72,14 @@ fun PizzeriaRoute(
             mainViewModel.actualizarEstado()
             snackbarHostState.showSnackbar(it)
             registroViewModel.mensajeMostrado()
+        }
+    }
+
+    // Pedido que salió a reparto: se entrega su id a la Activity (una sola vez) para iniciar el servicio
+    LaunchedEffect(pedidoEnCamino) {
+        pedidoEnCamino?.let {
+            onPedidoEnCamino(it)
+            registroViewModel.pedidoEnCaminoAtendido()
         }
     }
 
@@ -110,7 +121,9 @@ fun PizzeriaRoute(
             onCrearPedido = registroViewModel::crearPedido,
             validarCliente = registroViewModel::validarCliente,
             validarPedido = registroViewModel::validarPedido,
-            onNavegar = onNavegar
+            onNavegar = onNavegar,
+            onActualizarPedido = registroViewModel::actualizarPedido,
+            onCancelarPedido = registroViewModel::cancelarPedido
         )
     }
 }

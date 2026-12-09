@@ -20,6 +20,7 @@ import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Modifier
 import cl.duoc.pizzeriaapp.data.EstadoPizzeria
 import cl.duoc.pizzeriaapp.model.Cliente
+import cl.duoc.pizzeriaapp.model.Pedido
 import cl.duoc.pizzeriaapp.model.Producto
 import cl.duoc.pizzeriaapp.ui.components.BarraProgreso
 import cl.duoc.pizzeriaapp.ui.components.CargaPantallaCompleta
@@ -50,7 +51,9 @@ fun PizzeriaScreen(
     onCrearPedido: (cliente: Cliente, producto: Producto, cantidad: Int, notas: String) -> Unit = { _, _, _, _ -> },
     validarCliente: (nombre: String, telefono: String, correo: String) -> ValidacionCliente,
     validarPedido: (cliente: Cliente?, producto: Producto?, cantidadTexto: String) -> ValidacionPedido,
-    onNavegar: (Pantalla) -> Unit = {}
+    onNavegar: (Pantalla) -> Unit = {},
+    onActualizarPedido: (Pedido) -> Unit = {},
+    onCancelarPedido: (Pedido) -> Unit = {}
 ) {
     // Carga inicial: todavía no hay datos, el indicador circular ocupa toda la pantalla
     if (estado == null) {
@@ -110,7 +113,9 @@ fun PizzeriaScreen(
                     estado = estado,
                     cargando = cargando,
                     onCrearPedido = onCrearPedido,
-                    validarPedido = validarPedido
+                    validarPedido = validarPedido,
+                    onActualizarPedido = onActualizarPedido,
+                    onCancelarPedido = onCancelarPedido
                 )
             }
         }

@@ -64,3 +64,27 @@ fun despacharPedido(pedido: Pedido, repartidores: List<Repartidor>): EstadoPedid
     }
     return pedido.estado
 }
+
+// Avanza un pedido una sola etapa (botón Actualizar del listado y entrega del servicio). Retorna el estado final
+// En preparación -> Listo · Listo -> Entregado (retiro en local) o En camino (repartidor más cercano) · En camino -> Entregado
+fun avanzarPedido(pedido: Pedido, repartidores: List<Repartidor>): EstadoPedido {
+    when (pedido.estado) {
+        EstadoPedido.EN_PREPARACION -> {
+            pedido.cambiarEstado(EstadoPedido.LISTO)
+            notificarCliente(pedido, "tu pedido está listo")
+        }
+        EstadoPedido.LISTO -> if (pedido.cliente.esRetiroEnLocal()) {
+            pedido.cambiarEstado(EstadoPedido.ENTREGADO)
+            notificarCliente(pedido, "retiraste tu pedido en el local. ¡Buen provecho!")
+        } else {
+            asignarRepartidor(pedido, repartidores)?.let { repartidor ->
+                notificarCliente(pedido, "tu pedido va en camino con ${repartidor.nombre}")
+            }
+        }
+        EstadoPedido.EN_CAMINO -> pedido.repartidor?.let { repartidor ->
+            if (repartidor.entregarPedido(pedido)) notificarCliente(pedido, "tu pedido fue entregado. ¡Buen provecho!")
+        }
+        else -> println("El pedido #${pedido.idPedido} no puede avanzar (estado: ${pedido.estado.descripcion}).")
+    }
+    return pedido.estado
+}

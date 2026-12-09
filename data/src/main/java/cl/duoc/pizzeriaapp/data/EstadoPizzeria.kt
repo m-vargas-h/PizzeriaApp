@@ -26,11 +26,14 @@ data class EstadoPizzeria(
     // Polimorfismo: clientes y repartidores se listan juntos como Usuario
     val usuarios: List<Usuario> get() = clientes + repartidores
 
-    // Totales del día: los pedidos rechazados no suman al total vendido
+    // Totales del día: los pedidos rechazados y cancelados no suman al total vendido
     val pedidosEntregados: Int get() = pedidos.count { it.estado == EstadoPedido.ENTREGADO }
     val pedidosRechazados: Int get() = pedidos.count { it.estado == EstadoPedido.RECHAZADO }
-    val pedidosEnCurso: Int get() = totalPedidos - pedidosEntregados - pedidosRechazados
-    val totalVendido: Long get() = pedidos.filter { it.estado != EstadoPedido.RECHAZADO }.sumOf { it.total }
+    val pedidosCancelados: Int get() = pedidos.count { it.estado == EstadoPedido.CANCELADO }
+    val pedidosEnCurso: Int get() = totalPedidos - pedidosEntregados - pedidosRechazados - pedidosCancelados
+    val totalVendido: Long
+        get() = pedidos.filter { it.estado != EstadoPedido.RECHAZADO && it.estado != EstadoPedido.CANCELADO }
+            .sumOf { it.total }
 
     // Seguimiento de repartidores: pedido que el repartidor lleva en este momento (null si no lleva ninguno)
     fun pedidoEnCaminoDe(repartidor: Repartidor): Pedido? =

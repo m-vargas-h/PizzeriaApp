@@ -7,6 +7,7 @@ import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.activity.viewModels
+import cl.duoc.pizzeriaapp.componentes.EntregaService
 import cl.duoc.pizzeriaapp.ui.navigation.Pantalla
 import cl.duoc.pizzeriaapp.ui.screens.PizzeriaRoute
 import cl.duoc.pizzeriaapp.ui.theme.PizzeriaAppTheme
@@ -50,7 +51,9 @@ abstract class PizzeriaActivity : ComponentActivity() {
                     consultaViewModel = consultaViewModel,
                     onNavegar = ::navegarA,
                     // Inicio es la Activity raíz: sin flecha atrás
-                    onVolver = if (pantalla == Pantalla.INICIO) null else ::finish
+                    onVolver = if (pantalla == Pantalla.INICIO) null else ::finish,
+                    // Un pedido salió a reparto: se inicia el servicio que notifica al cliente
+                    onPedidoEnCamino = { idPedido -> EntregaService.iniciar(this@PizzeriaActivity, idPedido) }
                 )
             }
         }

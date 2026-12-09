@@ -28,6 +28,24 @@ class Pedido(
         return cambiarEstado(EstadoPedido.EN_CAMINO)
     }
 
+    // Acciones del listado de pedidos: qué botones se habilitan según el estado
+    // Se puede avanzar mientras el pedido está en preparación, listo o en camino
+    val puedeAvanzar: Boolean
+        get() = estado in ESTADOS_AVANZABLES
+
+    // Solo se cancela antes de salir a reparto: un pedido en camino o finalizado ya no se cancela
+    val puedeCancelarse: Boolean
+        get() = estado in ESTADOS_CANCELABLES
+
+    fun cancelar(): Boolean {
+        if (!puedeCancelarse) {
+            println("El pedido #$idPedido no se puede cancelar (estado: ${estado.descripcion}).")
+            return false
+        }
+        estado = EstadoPedido.CANCELADO
+        return true
+    }
+
     // Si no hay notas (null o vacías) se muestra "Sin notas"
     fun notasParaMostrar(): String = notas?.takeIf { it.isNotBlank() } ?: "Sin notas"
 
@@ -96,6 +114,9 @@ class Pedido(
         const val PORCENTAJE_IVA = 19
         const val PORCENTAJE_DESCUENTO = 10
         const val MINIMO_PIZZAS_DESCUENTO = 3
+
+        private val ESTADOS_AVANZABLES = setOf(EstadoPedido.EN_PREPARACION, EstadoPedido.LISTO, EstadoPedido.EN_CAMINO)
+        private val ESTADOS_CANCELABLES = setOf(EstadoPedido.PENDIENTE, EstadoPedido.EN_PREPARACION, EstadoPedido.LISTO)
 
         // Los pedidos combinados reciben ids desde #9001
         private var contadorCombinados = 9000L

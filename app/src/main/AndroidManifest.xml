@@ -2,6 +2,12 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:tools="http://schemas.android.com/tools">
 
+    <!-- Notificaciones de entrega (Android 13+ lo pide en tiempo de ejecución) -->
+    <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
+    <!-- EntregaService corre en primer plano con tipo dataSync -->
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE_DATA_SYNC" />
+
     <application
         android:name=".PizzeriaApplication"
         android:allowBackup="true"
@@ -53,6 +59,12 @@
             android:exported="false"
             android:label="@string/titulo_productos"
             android:parentActivityName=".MainActivity" />
+
+        <!-- Servicio en segundo plano: notifica al cliente cuando su pedido va en camino y cuando llega -->
+        <service
+            android:name=".componentes.EntregaService"
+            android:exported="false"
+            android:foregroundServiceType="dataSync" />
     </application>
 
 </manifest>

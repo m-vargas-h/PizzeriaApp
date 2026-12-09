@@ -1,10 +1,13 @@
 package cl.duoc.pizzeriaapp.ui.viewmodel
 
+import androidx.lifecycle.LiveData
+import androidx.lifecycle.MutableLiveData
 import cl.duoc.pizzeriaapp.data.repository.ClienteRepository
 import cl.duoc.pizzeriaapp.data.repository.PedidoRepository
 import cl.duoc.pizzeriaapp.model.Cliente
 import cl.duoc.pizzeriaapp.model.EstadoPedido
 import cl.duoc.pizzeriaapp.model.ItemPedido
+import cl.duoc.pizzeriaapp.model.Pedido
 import cl.duoc.pizzeriaapp.model.Producto
 import cl.duoc.pizzeriaapp.utils.CORREO_POR_DEFECTO
 import cl.duoc.pizzeriaapp.utils.TELEFONO_POR_DEFECTO
@@ -12,7 +15,8 @@ import cl.duoc.pizzeriaapp.utils.esCorreoValido
 import cl.duoc.pizzeriaapp.utils.esTelefonoValido
 import cl.duoc.pizzeriaapp.utils.formatearPesos
 
-// ViewModel de los formularios de registro (Cliente y Pedido)
+// ViewModel de las operaciones que modifican la jornada: formularios de registro (Cliente y Pedido)
+// y acciones del listado de pedidos (actualizar y cancelar)
 // Valida los campos, envía las operaciones al repositorio y traduce el resultado a un mensaje para la vista
 class RegistroViewModel(
     private val clienteRepository: ClienteRepository,
@@ -20,6 +24,10 @@ class RegistroViewModel(
 ) : BaseViewModel() {
 
     // mensaje (heredado de BaseViewModel): cada mensaje nuevo indica que los datos de la jornada cambiaron
+
+    // Id del pedido que acaba de salir a reparto: la Activity inicia EntregaService con él
+    private val _pedidoEnCamino = MutableLiveData<Long?>()
+    val pedidoEnCamino: LiveData<Long?> = _pedidoEnCamino
 
     // Validación en vivo del formulario de cliente (funciones Regex del módulo :utils)
     // Teléfono y correo son opcionales: si quedan vacíos, Registro asigna los valores por defecto
@@ -83,7 +91,43 @@ class RegistroViewModel(
         }
     }
 
+    // Botón Actualizar del listado: avanza el pedido una etapa
+    fun actualizarPedido(pedido: Pedido) {
+        ejecutar(MENSAJE_ACTUALIZACION, ERROR_ACTUALIZACION) {
+            val estadoAnterior = pedido.estado
+            val actualizado = pedidoRepository.avanzarEstado(pedido.idPedido)
+            if (actualizado?.estado == EstadoPedido.EN_CAMINO) _pedidoEnCamino.value = actualizado.idPedido
+            publicarMensaje(
+                when {
+                    actualizado == null -> "No se encontró el pedido #${pedido.idPedido}"
+                    actualizado.estado == estadoAnterior ->
+                        "El pedido #${pedido.idPedido} sigue ${estadoAnterior.descripcion}: no hay repartidores disponibles"
+                    else -> "Pedido #${pedido.idPedido}: ${actualizado.estado.descripcion}"
+                }
+            )
+        }
+    }
+
+    // Botón Cancelar del listado (después de confirmar en el diálogo)
+    fun cancelarPedido(pedido: Pedido) {
+        ejecutar(MENSAJE_CANCELACION, ERROR_ACTUALIZACION) {
+            val actualizado = pedidoRepository.cancelarPedido(pedido.idPedido)
+            publicarMensaje(
+                if (actualizado?.estado == EstadoPedido.CANCELADO) "Pedido #${pedido.idPedido} cancelado"
+                else "El pedido #${pedido.idPedido} ya no se puede cancelar"
+            )
+        }
+    }
+
+    // La Activity avisa que ya inició el servicio, para no iniciarlo de nuevo al recomponer
+    fun pedidoEnCaminoAtendido() {
+        _pedidoEnCamino.value = null
+    }
+
     companion object {
+        const val MENSAJE_ACTUALIZACION = "Actualizando pedido..."
+        const val MENSAJE_CANCELACION = "Cancelando pedido..."
+        const val ERROR_ACTUALIZACION = "Error al actualizar el pedido."
         const val MENSAJE_REGISTRO = "Registrando cliente..."
         const val MENSAJE_PEDIDO = "Procesando pedido..."
         const val ERROR_REGISTRO = "Error al registrar el cliente."

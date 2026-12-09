@@ -92,6 +92,24 @@ class FakePedidoRepository(var rechazar: Boolean = false, var fallar: Boolean = 
     }
 
     override suspend fun obtenerPedidos(): List<Pedido> = pedidos.toList()
+
+    override suspend fun obtenerPedido(idPedido: Long): Pedido? = pedidos.find { it.idPedido == idPedido }
+
+    // Versión simplificada: solo avanza de En preparación a Listo
+    override suspend fun avanzarEstado(idPedido: Long): Pedido? {
+        if (fallar) errorSimulado()
+        return obtenerPedido(idPedido)?.also {
+            if (it.estado == EstadoPedido.EN_PREPARACION) it.cambiarEstado(EstadoPedido.LISTO)
+        }
+    }
+
+    override suspend fun cancelarPedido(idPedido: Long): Pedido? {
+        if (fallar) errorSimulado()
+        return obtenerPedido(idPedido)?.also { it.cancelar() }
+    }
+
+    override suspend fun entregarPedido(idPedido: Long): Boolean =
+        obtenerPedido(idPedido)?.let { it.estado == EstadoPedido.EN_CAMINO && it.cambiarEstado(EstadoPedido.ENTREGADO) } ?: false
 }
 
 class FakeProductoRepository(

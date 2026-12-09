@@ -7,9 +7,10 @@ enum class EstadoPedido(val descripcion: String) {
     LISTO("Listo"),
     EN_CAMINO("En camino"),
     ENTREGADO("Entregado"),
-    RECHAZADO("Rechazado");
+    RECHAZADO("Rechazado"),
+    CANCELADO("Cancelado");
 
     // Estados que ya no admiten cambios
     val esFinal: Boolean
-        get() = this == ENTREGADO || this == RECHAZADO
+        get() = this == ENTREGADO || this == RECHAZADO || this == CANCELADO
 }
