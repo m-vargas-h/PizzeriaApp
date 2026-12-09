@@ -1,3 +1,7 @@
 <resources>
     <string name="app_name">PizzeriaApp</string>
+    <string name="titulo_pedidos">Pedidos</string>
+    <string name="titulo_clientes">Clientes</string>
+    <string name="titulo_repartidores">Repartidores</string>
+    <string name="titulo_productos">Productos</string>
 </resources>

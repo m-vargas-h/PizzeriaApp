@@ -1,0 +1,30 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Logotipo de la pizzería: porción de pizza sobre un círculo -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="120dp"
+    android:height="120dp"
+    android:viewportWidth="120"
+    android:viewportHeight="120">
+    <!-- Fondo circular -->
+    <path
+        android:fillColor="#FFE0B2"
+        android:pathData="M4,60a56,56 0,1 0,112 0a56,56 0,1 0,-112 0z" />
+    <!-- Queso -->
+    <path
+        android:fillColor="#FFC94D"
+        android:pathData="M24,40Q60,18 96,40L60,104Z" />
+    <!-- Borde de la masa -->
+    <path
+        android:fillColor="#C77A2E"
+        android:pathData="M20,32Q60,8 100,32L96,40Q60,18 24,40Z" />
+    <!-- Pepperoni -->
+    <path
+        android:fillColor="#C62828"
+        android:pathData="M43,46a7,7 0,1 0,14 0a7,7 0,1 0,-14 0z" />
+    <path
+        android:fillColor="#C62828"
+        android:pathData="M66,52a6,6 0,1 0,12 0a6,6 0,1 0,-12 0z" />
+    <path
+        android:fillColor="#C62828"
+        android:pathData="M52,72a6,6 0,1 0,12 0a6,6 0,1 0,-12 0z" />
+</vector>

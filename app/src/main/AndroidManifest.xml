@@ -12,6 +12,8 @@
         android:roundIcon="@mipmap/ic_launcher_round"
         android:supportsRtl="true"
         android:theme="@style/Theme.PizzeriaApp">
+
+        <!-- Pantalla principal: única Activity que se abre desde el launcher -->
         <activity
             android:name=".MainActivity"
             android:exported="true"
@@ -24,6 +26,33 @@
                 <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
         </activity>
+
+        <!-- Activities secundarias: solo se abren desde la app (intents explícitos), por eso exported="false" -->
+        <activity
+            android:name=".PedidosActivity"
+            android:exported="false"
+            android:label="@string/titulo_pedidos"
+            android:parentActivityName=".MainActivity"
+            android:windowSoftInputMode="adjustResize" />
+
+        <activity
+            android:name=".ClientesActivity"
+            android:exported="false"
+            android:label="@string/titulo_clientes"
+            android:parentActivityName=".MainActivity"
+            android:windowSoftInputMode="adjustResize" />
+
+        <activity
+            android:name=".RepartidoresActivity"
+            android:exported="false"
+            android:label="@string/titulo_repartidores"
+            android:parentActivityName=".MainActivity" />
+
+        <activity
+            android:name=".ProductosActivity"
+            android:exported="false"
+            android:label="@string/titulo_productos"
+            android:parentActivityName=".MainActivity" />
     </application>
 
 </manifest>

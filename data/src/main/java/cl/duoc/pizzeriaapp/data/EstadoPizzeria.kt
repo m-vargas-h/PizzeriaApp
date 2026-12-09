@@ -31,4 +31,8 @@ data class EstadoPizzeria(
     val pedidosRechazados: Int get() = pedidos.count { it.estado == EstadoPedido.RECHAZADO }
     val pedidosEnCurso: Int get() = totalPedidos - pedidosEntregados - pedidosRechazados
     val totalVendido: Long get() = pedidos.filter { it.estado != EstadoPedido.RECHAZADO }.sumOf { it.total }
+
+    // Seguimiento de repartidores: pedido que el repartidor lleva en este momento (null si no lleva ninguno)
+    fun pedidoEnCaminoDe(repartidor: Repartidor): Pedido? =
+        pedidos.find { it.repartidor === repartidor && it.estado == EstadoPedido.EN_CAMINO }
 }

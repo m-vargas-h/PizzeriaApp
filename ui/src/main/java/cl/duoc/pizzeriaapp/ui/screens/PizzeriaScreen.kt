@@ -34,7 +34,7 @@ import kotlinx.coroutines.flow.first
 private const val DURACION_FADE_IN = 500
 private const val DURACION_FADE_OUT = 300
 
-// Contenedor de pantallas: muestra la pantalla elegida en el menú desplegable de la barra superior
+// Contenedor de pantallas: muestra la pantalla de la Activity actual (fade in al cargar los datos)
 // Recibe el estado (MainViewModel) y el catálogo (ConsultaViewModel) desde PizzeriaRoute; estado es null mientras se cargan los datos
 // Las acciones de los formularios se delegan a RegistroViewModel mediante los callbacks
 // cargando y mensajeCarga combinan el progreso de los tres ViewModels
@@ -49,7 +49,8 @@ fun PizzeriaScreen(
     onRegistrarCliente: (nombre: String, telefono: String, correo: String, direccion: String) -> Unit = { _, _, _, _ -> },
     onCrearPedido: (cliente: Cliente, producto: Producto, cantidad: Int, notas: String) -> Unit = { _, _, _, _ -> },
     validarCliente: (nombre: String, telefono: String, correo: String) -> ValidacionCliente,
-    validarPedido: (cliente: Cliente?, producto: Producto?, cantidadTexto: String) -> ValidacionPedido
+    validarPedido: (cliente: Cliente?, producto: Producto?, cantidadTexto: String) -> ValidacionPedido,
+    onNavegar: (Pantalla) -> Unit = {}
 ) {
     // Carga inicial: todavía no hay datos, el indicador circular ocupa toda la pantalla
     if (estado == null) {
@@ -96,7 +97,7 @@ fun PizzeriaScreen(
             exit = fadeOut(animationSpec = tween(durationMillis = DURACION_FADE_OUT))
         ) {
             when (pantallaMostrada) {
-                Pantalla.INICIO -> InicioScreen(estado = estado)
+                Pantalla.INICIO -> InicioScreen(estado = estado, onNavegar = onNavegar)
                 Pantalla.CLIENTES -> ClientesScreen(
                     usuarios = estado.usuarios,
                     cargando = cargando,
@@ -104,6 +105,7 @@ fun PizzeriaScreen(
                     validarCliente = validarCliente
                 )
                 Pantalla.PRODUCTOS -> ProductosScreen(productos = productos)
+                Pantalla.REPARTIDORES -> RepartidoresScreen(estado = estado)
                 Pantalla.PEDIDOS -> PedidosScreen(
                     estado = estado,
                     cargando = cargando,

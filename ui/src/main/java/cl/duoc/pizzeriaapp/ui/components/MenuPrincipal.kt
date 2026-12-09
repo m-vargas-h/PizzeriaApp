@@ -4,6 +4,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.MoreVert
 import androidx.compose.material3.DropdownMenu
@@ -25,12 +26,14 @@ import androidx.compose.ui.unit.dp
 import cl.duoc.pizzeriaapp.ui.navigation.Pantalla
 
 // Barra superior con el título de la pantalla actual y un botón (⋮) que abre el menú desplegable
-// El menú lista las funcionalidades clave (clientes, productos y pedidos) con su ícono representativo
+// El menú lista las funcionalidades clave con su ícono representativo
+// onVolver != null (Activities secundarias): el ícono de la izquierda es una flecha que cierra la Activity
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun PizzeriaTopBar(
     pantallaActual: Pantalla,
-    onNavegar: (Pantalla) -> Unit
+    onNavegar: (Pantalla) -> Unit,
+    onVolver: (() -> Unit)? = null
 ) {
     // Estado del menú: abierto o cerrado
     var menuAbierto by remember { mutableStateOf(false) }
@@ -38,11 +41,17 @@ fun PizzeriaTopBar(
     TopAppBar(
         title = { Text(text = pantallaActual.titulo) },
         navigationIcon = {
-            Icon(
-                imageVector = pantallaActual.icono,
-                contentDescription = null,
-                modifier = Modifier.padding(horizontal = 12.dp)
-            )
+            if (onVolver != null) {
+                IconButton(onClick = onVolver) {
+                    Icon(imageVector = Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Volver")
+                }
+            } else {
+                Icon(
+                    imageVector = pantallaActual.icono,
+                    contentDescription = null,
+                    modifier = Modifier.padding(horizontal = 12.dp)
+                )
+            }
         },
         actions = {
             // Box: el DropdownMenu se ancla al botón que lo abre

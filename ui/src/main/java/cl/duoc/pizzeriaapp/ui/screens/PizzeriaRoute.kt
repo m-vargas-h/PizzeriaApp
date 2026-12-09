@@ -1,6 +1,5 @@
 package cl.duoc.pizzeriaapp.ui.screens
 
-import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.Scaffold
@@ -12,7 +11,6 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.livedata.observeAsState
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import cl.duoc.pizzeriaapp.ui.components.PizzeriaTopBar
@@ -21,15 +19,20 @@ import cl.duoc.pizzeriaapp.ui.viewmodel.ConsultaViewModel
 import cl.duoc.pizzeriaapp.ui.viewmodel.MainViewModel
 import cl.duoc.pizzeriaapp.ui.viewmodel.RegistroViewModel
 
-// Conexión entre los ViewModels y la interfaz: observa sus LiveData, muestra el Snackbar,
-// arma el Scaffold con la barra superior y maneja la navegación entre pantallas
-// MainViewModel -> Inicio (y listas de Clientes/Pedidos) · RegistroViewModel -> formularios · ConsultaViewModel -> Productos
+// Conexión entre los ViewModels y la interfaz de una Activity: observa sus LiveData, muestra el Snackbar
+// y arma el Scaffold con la barra superior
+// pantalla: la que muestra esta Activity · onNavegar: la Activity abre otra con un intent explícito
+// onVolver: null en la Activity principal; en las secundarias cierra la Activity (finish)
+// MainViewModel -> Inicio, Repartidores y listas de Clientes/Pedidos · RegistroViewModel -> formularios · ConsultaViewModel -> Productos
 @Composable
 fun PizzeriaRoute(
+    pantalla: Pantalla,
     mainViewModel: MainViewModel,
     registroViewModel: RegistroViewModel,
     consultaViewModel: ConsultaViewModel,
-    modifier: Modifier = Modifier
+    onNavegar: (Pantalla) -> Unit,
+    modifier: Modifier = Modifier,
+    onVolver: (() -> Unit)? = null
 ) {
     // observeAsState: cada vez que un LiveData publica un valor nuevo, la pantalla se recompone
     val estado by mainViewModel.estado.observeAsState()
@@ -60,24 +63,6 @@ fun PizzeriaRoute(
 
     val snackbarHostState = remember { SnackbarHostState() }
 
-    // Pantalla actual elegida en el menú; rememberSaveable la conserva al rotar
-    var pantallaActual by rememberSaveable { mutableStateOf(Pantalla.INICIO) }
-
-    // Navegación desde el menú: cada pantalla pide a su ViewModel los datos actualizados
-    val navegarA: (Pantalla) -> Unit = { destino ->
-        pantallaActual = destino
-        when (destino) {
-            Pantalla.INICIO, Pantalla.PEDIDOS -> mainViewModel.generarResumen()
-            Pantalla.PRODUCTOS -> consultaViewModel.cargarCatalogo()
-            Pantalla.CLIENTES -> Unit
-        }
-    }
-
-    // Botón atrás del sistema: desde cualquier sección vuelve a Inicio antes de salir de la app
-    BackHandler(enabled = pantallaActual != Pantalla.INICIO) {
-        navegarA(Pantalla.INICIO)
-    }
-
     // Resultado de un registro: se refresca el resumen y se muestra el mensaje
     LaunchedEffect(mensaje) {
         mensaje?.let {
@@ -103,11 +88,12 @@ fun PizzeriaRoute(
 
     Scaffold(
         modifier = modifier.fillMaxSize(),
-        // Barra superior con el menú desplegable de navegación
+        // Barra superior con el menú desplegable de navegación (y flecha atrás en las Activities secundarias)
         topBar = {
             PizzeriaTopBar(
-                pantallaActual = pantallaActual,
-                onNavegar = navegarA
+                pantallaActual = pantalla,
+                onNavegar = onNavegar,
+                onVolver = onVolver
             )
         },
         snackbarHost = { SnackbarHost(snackbarHostState) }
@@ -116,14 +102,15 @@ fun PizzeriaRoute(
         PizzeriaScreen(
             estado = estado,
             productos = productos,
-            pantalla = pantallaActual,
+            pantalla = pantalla,
             modifier = Modifier.padding(innerPadding),
             cargando = cargando,
             mensajeCarga = mensajeCarga,
             onRegistrarCliente = registroViewModel::registrarCliente,
             onCrearPedido = registroViewModel::crearPedido,
             validarCliente = registroViewModel::validarCliente,
-            validarPedido = registroViewModel::validarPedido
+            validarPedido = registroViewModel::validarPedido,
+            onNavegar = onNavegar
         )
     }
 }

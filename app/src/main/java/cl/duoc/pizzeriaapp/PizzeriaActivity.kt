@@ -1,0 +1,86 @@
+package cl.duoc.pizzeriaapp
+
+import android.app.Activity
+import android.content.Intent
+import android.os.Bundle
+import androidx.activity.ComponentActivity
+import androidx.activity.compose.setContent
+import androidx.activity.enableEdgeToEdge
+import androidx.activity.viewModels
+import cl.duoc.pizzeriaapp.ui.navigation.Pantalla
+import cl.duoc.pizzeriaapp.ui.screens.PizzeriaRoute
+import cl.duoc.pizzeriaapp.ui.theme.PizzeriaAppTheme
+import cl.duoc.pizzeriaapp.ui.viewmodel.ConsultaViewModel
+import cl.duoc.pizzeriaapp.ui.viewmodel.MainViewModel
+import cl.duoc.pizzeriaapp.ui.viewmodel.PizzeriaViewModelFactory
+import cl.duoc.pizzeriaapp.ui.viewmodel.RegistroViewModel
+
+// Base de las Activities de la app: cada Activity concreta solo indica qué Pantalla muestra
+// Crea los ViewModels con los repositorios de AppContainer (compartidos por todas las Activities)
+// y resuelve la navegación entre Activities con intents explícitos
+abstract class PizzeriaActivity : ComponentActivity() {
+
+    protected abstract val pantalla: Pantalla
+
+    private val factory by lazy {
+        val container = (application as PizzeriaApplication).container
+        PizzeriaViewModelFactory.crear(
+            container.resumenRepository,
+            container.clienteRepository,
+            container.productoRepository,
+            container.pedidoRepository
+        )
+    }
+
+    // by viewModels(): el sistema crea cada ViewModel una vez por Activity y lo conserva al rotar la pantalla
+    protected val mainViewModel: MainViewModel by viewModels { factory }
+    protected val registroViewModel: RegistroViewModel by viewModels { factory }
+    protected val consultaViewModel: ConsultaViewModel by viewModels { factory }
+
+    override fun onCreate(savedInstanceState: Bundle?) {
+        super.onCreate(savedInstanceState)
+        enableEdgeToEdge()
+
+        setContent {
+            PizzeriaAppTheme {
+                PizzeriaRoute(
+                    pantalla = pantalla,
+                    mainViewModel = mainViewModel,
+                    registroViewModel = registroViewModel,
+                    consultaViewModel = consultaViewModel,
+                    onNavegar = ::navegarA,
+                    // Inicio es la Activity raíz: sin flecha atrás
+                    onVolver = if (pantalla == Pantalla.INICIO) null else ::finish
+                )
+            }
+        }
+    }
+
+    // Al volver a esta Activity (atrás desde otra o regreso a Inicio): los datos pudieron cambiar en otra Activity
+    override fun onRestart() {
+        super.onRestart()
+        mainViewModel.generarResumen()
+    }
+
+    // Intent explícito: se indica la clase exacta de la Activity de destino
+    private fun navegarA(destino: Pantalla) {
+        if (destino == pantalla) return
+        val intent = Intent(this, destino.claseActivity())
+        if (destino == Pantalla.INICIO) {
+            // Vuelve a la MainActivity existente en lugar de crear otra encima
+            intent.addFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_SINGLE_TOP)
+        }
+        startActivity(intent)
+        // Entre Activities secundarias se reemplaza la actual: la pila queda Inicio -> pantalla elegida
+        if (pantalla != Pantalla.INICIO) finish()
+    }
+}
+
+// Activity que muestra cada pantalla (el módulo :ui no conoce las Activities del módulo app)
+private fun Pantalla.claseActivity(): Class<out Activity> = when (this) {
+    Pantalla.INICIO -> MainActivity::class.java
+    Pantalla.PEDIDOS -> PedidosActivity::class.java
+    Pantalla.CLIENTES -> ClientesActivity::class.java
+    Pantalla.REPARTIDORES -> RepartidoresActivity::class.java
+    Pantalla.PRODUCTOS -> ProductosActivity::class.java
+}
