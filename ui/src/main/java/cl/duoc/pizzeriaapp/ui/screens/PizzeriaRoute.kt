@@ -13,6 +13,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import cl.duoc.pizzeriaapp.model.Pedido
 import cl.duoc.pizzeriaapp.ui.components.PizzeriaTopBar
 import cl.duoc.pizzeriaapp.ui.navigation.Pantalla
 import cl.duoc.pizzeriaapp.ui.viewmodel.ConsultaViewModel
@@ -36,7 +37,10 @@ fun PizzeriaRoute(
     // La Activity inicia EntregaService cuando un pedido sale a reparto
     onPedidoEnCamino: (Long) -> Unit = {},
     // La Activity lee los pedidos desde PedidosProvider y los comparte con otra app
-    onExportarPedidos: () -> Unit = {}
+    onExportarPedidos: () -> Unit = {},
+    // La Activity comparte un pedido con otra app (intent implícito)
+    onCompartirPedido: (Pedido) -> Unit = {},
+    idPedidoSeleccionado: Long? = null
 ) {
     // observeAsState: cada vez que un LiveData publica un valor nuevo, la pantalla se recompone
     val estado by mainViewModel.estado.observeAsState()
@@ -126,7 +130,9 @@ fun PizzeriaRoute(
             onNavegar = onNavegar,
             onActualizarPedido = registroViewModel::actualizarPedido,
             onCancelarPedido = registroViewModel::cancelarPedido,
-            onExportarPedidos = onExportarPedidos
+            onExportarPedidos = onExportarPedidos,
+            onCompartirPedido = onCompartirPedido,
+            idPedidoSeleccionado = idPedidoSeleccionado
         )
     }
 }

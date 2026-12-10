@@ -63,7 +63,7 @@ fun PizzeriaTopBar(
                     expanded = menuAbierto,
                     onDismissRequest = { menuAbierto = false }
                 ) {
-                    Pantalla.entries.forEach { pantalla ->
+                    Pantalla.entries.filter { it.enMenu }.forEach { pantalla ->
                         DropdownMenuItem(
                             text = {
                                 Column {

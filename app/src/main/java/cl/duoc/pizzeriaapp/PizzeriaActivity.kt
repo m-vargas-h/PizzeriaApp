@@ -9,6 +9,7 @@ import androidx.activity.enableEdgeToEdge
 import androidx.activity.viewModels
 import androidx.core.content.ContextCompat
 import androidx.lifecycle.lifecycleScope
+import cl.duoc.pizzeriaapp.componentes.CompartirPedido
 import cl.duoc.pizzeriaapp.componentes.ConnectivityReceiver
 import cl.duoc.pizzeriaapp.componentes.EntregaService
 import cl.duoc.pizzeriaapp.componentes.ExportadorPedidos
@@ -30,6 +31,9 @@ import kotlinx.coroutines.withContext
 abstract class PizzeriaActivity : ComponentActivity() {
 
     protected abstract val pantalla: Pantalla
+
+    // Solo ConfirmacionPedidoActivity lo sobrescribe (id que viene en el enlace externo)
+    protected open val idPedidoSeleccionado: Long? = null
 
     private val factory by lazy {
         val container = (application as PizzeriaApplication).container
@@ -66,7 +70,10 @@ abstract class PizzeriaActivity : ComponentActivity() {
                     onVolver = if (pantalla == Pantalla.INICIO) null else ::finish,
                     // Un pedido salió a reparto: se inicia el servicio que notifica al cliente
                     onPedidoEnCamino = { idPedido -> EntregaService.iniciar(this@PizzeriaActivity, idPedido) },
-                    onExportarPedidos = ::exportarPedidos
+                    onExportarPedidos = ::exportarPedidos,
+                    // Intent implícito: compartir los datos del pedido con otra app (correo, mensajería...)
+                    onCompartirPedido = { pedido -> startActivity(CompartirPedido.intent(pedido)) },
+                    idPedidoSeleccionado = idPedidoSeleccionado
                 )
             }
         }
@@ -131,4 +138,5 @@ private fun Pantalla.claseActivity(): Class<out Activity> = when (this) {
     Pantalla.CLIENTES -> ClientesActivity::class.java
     Pantalla.REPARTIDORES -> RepartidoresActivity::class.java
     Pantalla.PRODUCTOS -> ProductosActivity::class.java
+    Pantalla.CONFIRMACION -> ConfirmacionPedidoActivity::class.java
 }

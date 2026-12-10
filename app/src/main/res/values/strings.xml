@@ -4,6 +4,7 @@
     <string name="titulo_clientes">Clientes</string>
     <string name="titulo_repartidores">Repartidores</string>
     <string name="titulo_productos">Productos</string>
+    <string name="titulo_confirmacion">Confirmación de pedido</string>
     <string name="permiso_leer_pedidos">Leer pedidos de PizzeriaApp</string>
     <string name="permiso_leer_pedidos_desc">Permite consultar los pedidos de la jornada para su gestión externa</string>
 </resources>

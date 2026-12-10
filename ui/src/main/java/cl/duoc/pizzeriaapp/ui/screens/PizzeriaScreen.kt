@@ -7,8 +7,10 @@ import androidx.compose.animation.core.MutableTransitionState
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -17,7 +19,9 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.unit.dp
 import cl.duoc.pizzeriaapp.data.EstadoPizzeria
 import cl.duoc.pizzeriaapp.model.Cliente
 import cl.duoc.pizzeriaapp.model.Pedido
@@ -34,6 +38,9 @@ import kotlinx.coroutines.flow.first
 // Duración de las transiciones (milisegundos): la salida es más corta para que el cambio se sienta ágil
 private const val DURACION_FADE_IN = 500
 private const val DURACION_FADE_OUT = 300
+
+// En tablets el contenido no se estira de borde a borde: ancho máximo centrado
+private val ANCHO_MAXIMO_CONTENIDO = 840.dp
 
 // Contenedor de pantallas: muestra la pantalla de la Activity actual (fade in al cargar los datos)
 // Recibe el estado (MainViewModel) y el catálogo (ConsultaViewModel) desde PizzeriaRoute; estado es null mientras se cargan los datos
@@ -54,7 +61,10 @@ fun PizzeriaScreen(
     onNavegar: (Pantalla) -> Unit = {},
     onActualizarPedido: (Pedido) -> Unit = {},
     onCancelarPedido: (Pedido) -> Unit = {},
-    onExportarPedidos: () -> Unit = {}
+    onExportarPedidos: () -> Unit = {},
+    onCompartirPedido: (Pedido) -> Unit = {},
+    // Solo en ConfirmacionPedidoActivity: id que viene en el enlace externo
+    idPedidoSeleccionado: Long? = null
 ) {
     // Carga inicial: todavía no hay datos, el indicador circular ocupa toda la pantalla
     if (estado == null) {
@@ -100,25 +110,45 @@ fun PizzeriaScreen(
             enter = fadeIn(animationSpec = tween(durationMillis = DURACION_FADE_IN)),
             exit = fadeOut(animationSpec = tween(durationMillis = DURACION_FADE_OUT))
         ) {
-            when (pantallaMostrada) {
-                Pantalla.INICIO -> InicioScreen(estado = estado, onNavegar = onNavegar)
-                Pantalla.CLIENTES -> ClientesScreen(
-                    usuarios = estado.usuarios,
-                    cargando = cargando,
-                    onRegistrarCliente = onRegistrarCliente,
-                    validarCliente = validarCliente
-                )
-                Pantalla.PRODUCTOS -> ProductosScreen(productos = productos)
-                Pantalla.REPARTIDORES -> RepartidoresScreen(estado = estado)
-                Pantalla.PEDIDOS -> PedidosScreen(
-                    estado = estado,
-                    cargando = cargando,
-                    onCrearPedido = onCrearPedido,
-                    validarPedido = validarPedido,
-                    onActualizarPedido = onActualizarPedido,
-                    onCancelarPedido = onCancelarPedido,
-                    onExportarPedidos = onExportarPedidos
-                )
+            // Ancho máximo centrado: en teléfonos ocupa todo; en tablets queda al centro
+            Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.TopCenter) {
+                Box(
+                    modifier = Modifier
+                        .widthIn(max = ANCHO_MAXIMO_CONTENIDO)
+                        .fillMaxSize()
+                ) {
+                    when (pantallaMostrada) {
+                        Pantalla.INICIO -> InicioScreen(estado = estado, onNavegar = onNavegar)
+                        Pantalla.CLIENTES -> ClientesScreen(
+                            usuarios = estado.usuarios,
+                            cargando = cargando,
+                            onRegistrarCliente = onRegistrarCliente,
+                            validarCliente = validarCliente
+                        )
+                        Pantalla.PRODUCTOS -> ProductosScreen(productos = productos)
+                        Pantalla.REPARTIDORES -> RepartidoresScreen(estado = estado)
+                        Pantalla.PEDIDOS -> PedidosScreen(
+                            estado = estado,
+                            cargando = cargando,
+                            onCrearPedido = onCrearPedido,
+                            validarPedido = validarPedido,
+                            onActualizarPedido = onActualizarPedido,
+                            onCancelarPedido = onCancelarPedido,
+                            onExportarPedidos = onExportarPedidos,
+                            onCompartirPedido = onCompartirPedido
+                        )
+                        Pantalla.CONFIRMACION -> {
+                            val pedido = idPedidoSeleccionado?.let { estado.buscarPedido(it) }
+                            ConfirmacionPedidoScreen(
+                                pedido = pedido,
+                                estadoPedido = pedido?.estado,
+                                idPedido = idPedidoSeleccionado,
+                                onCompartir = onCompartirPedido,
+                                onVerPedidos = { onNavegar(Pantalla.PEDIDOS) }
+                            )
+                        }
+                    }
+                }
             }
         }
     }

@@ -70,6 +70,25 @@
             android:label="@string/titulo_productos"
             android:parentActivityName=".MainActivity" />
 
+        <!-- Confirmación de pedido: exported="true" porque se abre desde fuera de la app.
+             Intent filter: enlaces pizzeriaapp://pedido/{id} (por ejemplo, desde un mensaje de confirmación) -->
+        <activity
+            android:name=".ConfirmacionPedidoActivity"
+            android:exported="true"
+            android:label="@string/titulo_confirmacion"
+            android:parentActivityName=".MainActivity">
+            <intent-filter>
+                <action android:name="android.intent.action.VIEW" />
+
+                <category android:name="android.intent.category.DEFAULT" />
+                <category android:name="android.intent.category.BROWSABLE" />
+
+                <data
+                    android:host="pedido"
+                    android:scheme="pizzeriaapp" />
+            </intent-filter>
+        </activity>
+
         <!-- Servicio en segundo plano: notifica al cliente cuando su pedido va en camino y cuando llega -->
         <service
             android:name=".componentes.EntregaService"

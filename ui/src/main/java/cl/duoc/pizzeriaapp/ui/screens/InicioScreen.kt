@@ -2,15 +2,20 @@ package cl.duoc.pizzeriaapp.ui.screens
 
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Card
@@ -32,16 +37,32 @@ import cl.duoc.pizzeriaapp.ui.components.ResumenCard
 import cl.duoc.pizzeriaapp.ui.navigation.Pantalla
 import cl.duoc.pizzeriaapp.utils.formatearFecha
 
+// Desde este ancho (teléfono en horizontal o tablet) Inicio se muestra en dos columnas
+private val ANCHO_DOS_COLUMNAS = 600.dp
+
 // Pantalla principal (MainActivity): logotipo, resumen breve de la app, resumen de la jornada,
 // botones de navegación hacia las demás Activities y promoción vigente
+// BoxWithConstraints: el diseño se adapta al ancho disponible (una o dos columnas)
 @Composable
 fun InicioScreen(
     estado: EstadoPizzeria,
     onNavegar: (Pantalla) -> Unit,
     modifier: Modifier = Modifier
 ) {
+    BoxWithConstraints(modifier = modifier.fillMaxSize()) {
+        if (maxWidth >= ANCHO_DOS_COLUMNAS) {
+            InicioDosColumnas(estado = estado, onNavegar = onNavegar)
+        } else {
+            InicioUnaColumna(estado = estado, onNavegar = onNavegar)
+        }
+    }
+}
+
+// Teléfono en vertical: todo en una columna desplazable
+@Composable
+private fun InicioUnaColumna(estado: EstadoPizzeria, onNavegar: (Pantalla) -> Unit) {
     LazyColumn(
-        modifier = modifier.fillMaxSize(),
+        modifier = Modifier.fillMaxSize(),
         contentPadding = PaddingValues(16.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp),
         horizontalAlignment = Alignment.CenterHorizontally
@@ -50,6 +71,39 @@ fun InicioScreen(
         item { ResumenCard(estado) }
         item { BotonesNavegacion(onNavegar = onNavegar) }
         item { BannerPromocion() }
+    }
+}
+
+// Horizontal o tablet: información a la izquierda, botones de navegación a la derecha
+@Composable
+private fun InicioDosColumnas(estado: EstadoPizzeria, onNavegar: (Pantalla) -> Unit) {
+    Row(
+        modifier = Modifier
+            .fillMaxSize()
+            .padding(16.dp),
+        horizontalArrangement = Arrangement.spacedBy(24.dp)
+    ) {
+        LazyColumn(
+            modifier = Modifier
+                .weight(1f)
+                .fillMaxHeight(),
+            verticalArrangement = Arrangement.spacedBy(12.dp),
+            horizontalAlignment = Alignment.CenterHorizontally
+        ) {
+            item { Encabezado() }
+            item { ResumenCard(estado) }
+            item { BannerPromocion() }
+        }
+        Column(
+            modifier = Modifier
+                .weight(1f)
+                .fillMaxHeight()
+                .verticalScroll(rememberScrollState()),
+            verticalArrangement = Arrangement.spacedBy(12.dp, Alignment.CenterVertically)
+        ) {
+            Text(text = "¿Qué quieres gestionar?", style = MaterialTheme.typography.titleMedium)
+            BotonesNavegacion(onNavegar = onNavegar)
+        }
     }
 }
 
@@ -75,14 +129,14 @@ private fun Encabezado() {
     }
 }
 
-// Un botón por pantalla (menos Inicio): cada uno abre su Activity mediante un intent explícito
+// Un botón por pantalla del menú (menos Inicio): cada uno abre su Activity mediante un intent explícito
 @Composable
 private fun BotonesNavegacion(onNavegar: (Pantalla) -> Unit) {
     Column(
         modifier = Modifier.fillMaxWidth(),
         verticalArrangement = Arrangement.spacedBy(8.dp)
     ) {
-        Pantalla.entries.filter { it != Pantalla.INICIO }.forEach { destino ->
+        Pantalla.entries.filter { it.enMenu && it != Pantalla.INICIO }.forEach { destino ->
             Button(
                 onClick = { onNavegar(destino) },
                 modifier = Modifier.fillMaxWidth()

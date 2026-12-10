@@ -20,6 +20,7 @@ import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
@@ -59,7 +60,8 @@ fun PedidosScreen(
     validarPedido: (cliente: Cliente?, producto: Producto?, cantidadTexto: String) -> ValidacionPedido,
     onActualizarPedido: (Pedido) -> Unit = {},
     onCancelarPedido: (Pedido) -> Unit = {},
-    onExportarPedidos: () -> Unit = {}
+    onExportarPedidos: () -> Unit = {},
+    onCompartirPedido: (Pedido) -> Unit = {}
 ) {
     // rememberSaveable: el formulario abierto se mantiene al rotar la pantalla
     var mostrarFormularioPedido by rememberSaveable { mutableStateOf(false) }
@@ -104,6 +106,7 @@ fun PedidosScreen(
                 accionesHabilitadas = !cargando,
                 onActualizar = { onActualizarPedido(pedido) },
                 onCancelar = { pedidoACancelar = pedido },
+                onCompartir = { onCompartirPedido(pedido) },
                 modifier = Modifier.animateItem()
             )
         }
@@ -148,17 +151,24 @@ private fun TarjetaPedido(
     accionesHabilitadas: Boolean,
     onActualizar: () -> Unit,
     onCancelar: () -> Unit,
+    onCompartir: () -> Unit,
     modifier: Modifier = Modifier
 ) {
     Card(modifier = modifier.fillMaxWidth()) {
         Column(modifier = Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-            Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-                Text(text = "#${pedido.idPedido} - ${pedido.cliente.nombre}", fontWeight = FontWeight.Bold)
-                Text(
-                    text = estadoPedido.descripcion,
-                    color = colorEstado(estadoPedido),
-                    fontWeight = FontWeight.Bold
-                )
+            // Título (cliente) y descripción breve (estado); compartir a la derecha
+            Row(modifier = Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                Column(modifier = Modifier.weight(1f)) {
+                    Text(text = "#${pedido.idPedido} - ${pedido.cliente.nombre}", fontWeight = FontWeight.Bold)
+                    Text(
+                        text = estadoPedido.descripcion,
+                        color = colorEstado(estadoPedido),
+                        fontWeight = FontWeight.Bold
+                    )
+                }
+                IconButton(onClick = onCompartir) {
+                    Icon(imageVector = Icons.Filled.Share, contentDescription = "Compartir pedido #${pedido.idPedido}")
+                }
             }
             Text(
                 text = pedido.items.joinToString(", ") { "${it.cantidad}x ${it.producto.nombre}" },

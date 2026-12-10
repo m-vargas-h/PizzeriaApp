@@ -38,4 +38,7 @@ data class EstadoPizzeria(
     // Seguimiento de repartidores: pedido que el repartidor lleva en este momento (null si no lleva ninguno)
     fun pedidoEnCaminoDe(repartidor: Repartidor): Pedido? =
         pedidos.find { it.repartidor === repartidor && it.estado == EstadoPedido.EN_CAMINO }
+
+    // Pedido abierto desde el enlace de confirmación (null si el id no existe)
+    fun buscarPedido(idPedido: Long): Pedido? = pedidos.find { it.idPedido == idPedido }
 }
