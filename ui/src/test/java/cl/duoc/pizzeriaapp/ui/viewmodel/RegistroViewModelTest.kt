@@ -2,6 +2,7 @@ package cl.duoc.pizzeriaapp.ui.viewmodel
 
 import androidx.arch.core.executor.testing.InstantTaskExecutorRule
 import cl.duoc.pizzeriaapp.data.crearMenu
+import cl.duoc.pizzeriaapp.model.EstadoPedido
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.test.advanceUntilIdle
 import kotlinx.coroutines.test.runTest
@@ -173,5 +174,74 @@ class RegistroViewModelTest {
         advanceUntilIdle()
         viewModel.mensajeMostrado()
         assertNull(viewModel.mensaje.value)
+    }
+
+    // --- Acciones del listado de pedidos (semana 8) ---
+
+    @Test
+    fun `actualizar un pedido en preparacion lo marca listo sin iniciar el servicio`() = runTest(mainDispatcherRule.dispatcher) {
+        val pedido = pedidoRepository.crearPedido(clienteDePrueba(), pepperoni, 1, "")
+        viewModel.actualizarPedido(pedido)
+        advanceUntilIdle()
+        assertEquals("Pedido #1001: Listo", viewModel.mensaje.value)
+        assertNull(viewModel.pedidoEnCamino.value)
+    }
+
+    @Test
+    fun `despachar un pedido listo publica su id para iniciar EntregaService`() = runTest(mainDispatcherRule.dispatcher) {
+        val pedido = pedidoRepository.crearPedido(clienteDePrueba(), pepperoni, 1, "")
+        viewModel.actualizarPedido(pedido)
+        advanceUntilIdle()
+        viewModel.actualizarPedido(pedido)
+        advanceUntilIdle()
+
+        assertEquals("Pedido #1001: En camino", viewModel.mensaje.value)
+        assertEquals(1001L, viewModel.pedidoEnCamino.value)
+
+        // La Activity avisa que ya inició el servicio: no se vuelve a iniciar al recomponer
+        viewModel.pedidoEnCaminoAtendido()
+        assertNull(viewModel.pedidoEnCamino.value)
+    }
+
+    @Test
+    fun `sin repartidores disponibles se informa que el pedido sigue listo`() = runTest(mainDispatcherRule.dispatcher) {
+        pedidoRepository.sinRepartidores = true
+        val pedido = pedidoRepository.crearPedido(clienteDePrueba(), pepperoni, 1, "")
+        pedido.cambiarEstado(EstadoPedido.LISTO)
+
+        viewModel.actualizarPedido(pedido)
+        advanceUntilIdle()
+
+        assertEquals("El pedido #1001 sigue Listo: no hay repartidores disponibles", viewModel.mensaje.value)
+        assertNull(viewModel.pedidoEnCamino.value)
+    }
+
+    @Test
+    fun `cancelar un pedido en preparacion informa la cancelacion`() = runTest(mainDispatcherRule.dispatcher) {
+        val pedido = pedidoRepository.crearPedido(clienteDePrueba(), pepperoni, 1, "")
+        viewModel.cancelarPedido(pedido)
+        advanceUntilIdle()
+        assertEquals("Pedido #1001 cancelado", viewModel.mensaje.value)
+    }
+
+    @Test
+    fun `un pedido en camino ya no se puede cancelar`() = runTest(mainDispatcherRule.dispatcher) {
+        val pedido = pedidoRepository.crearPedido(clienteDePrueba(), pepperoni, 1, "")
+        pedido.cambiarEstado(EstadoPedido.EN_CAMINO)
+
+        viewModel.cancelarPedido(pedido)
+        advanceUntilIdle()
+        assertEquals("El pedido #1001 ya no se puede cancelar", viewModel.mensaje.value)
+    }
+
+    @Test
+    fun `un error inesperado al actualizar se informa sin cerrar la app`() = runTest(mainDispatcherRule.dispatcher) {
+        val pedido = pedidoRepository.crearPedido(clienteDePrueba(), pepperoni, 1, "")
+        pedidoRepository.fallar = true
+
+        viewModel.actualizarPedido(pedido)
+        advanceUntilIdle()
+        assertEquals(RegistroViewModel.ERROR_ACTUALIZACION, viewModel.mensaje.value)
+        assertFalse(viewModel.cargando.value == true)
     }
 }

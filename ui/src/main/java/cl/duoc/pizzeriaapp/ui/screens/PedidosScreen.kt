@@ -34,6 +34,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import cl.duoc.pizzeriaapp.data.EstadoPizzeria
@@ -68,8 +69,11 @@ fun PedidosScreen(
     // Pedido que espera confirmación de cancelación (null = sin diálogo)
     var pedidoACancelar by remember { mutableStateOf<Pedido?>(null) }
 
+    // testTag: las pruebas instrumentadas ubican la lista y cada tarjeta por su etiqueta
     LazyColumn(
-        modifier = modifier.fillMaxSize(),
+        modifier = modifier
+            .fillMaxSize()
+            .testTag(TAG_LISTA_PEDIDOS),
         contentPadding = PaddingValues(16.dp),
         verticalArrangement = Arrangement.spacedBy(8.dp)
     ) {
@@ -154,7 +158,11 @@ private fun TarjetaPedido(
     onCompartir: () -> Unit,
     modifier: Modifier = Modifier
 ) {
-    Card(modifier = modifier.fillMaxWidth()) {
+    Card(
+        modifier = modifier
+            .fillMaxWidth()
+            .testTag(tagPedido(pedido.idPedido))
+    ) {
         Column(modifier = Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(2.dp)) {
             // Título (cliente) y descripción breve (estado); compartir a la derecha
             Row(modifier = Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
@@ -215,6 +223,10 @@ private fun TarjetaPedido(
         }
     }
 }
+
+// Etiquetas para las pruebas instrumentadas
+const val TAG_LISTA_PEDIDOS = "lista_pedidos"
+fun tagPedido(idPedido: Long) = "pedido_$idPedido"
 
 // Texto del botón Actualizar: indica la siguiente etapa del pedido
 private fun textoActualizar(estado: EstadoPedido): String = when (estado) {

@@ -77,6 +77,9 @@ class FakePedidoRepository(var rechazar: Boolean = false, var fallar: Boolean = 
 
     private val pedidos = mutableListOf<Pedido>()
 
+    // sinRepartidores = true simula que un pedido Listo no puede salir a reparto
+    var sinRepartidores: Boolean = false
+
     override suspend fun crearPedido(cliente: Cliente, producto: Producto, cantidad: Int, notas: String): Pedido {
         if (fallar) errorSimulado()
         // ItemPedido valida la cantidad igual que en la app real (IllegalArgumentException)
@@ -95,11 +98,16 @@ class FakePedidoRepository(var rechazar: Boolean = false, var fallar: Boolean = 
 
     override suspend fun obtenerPedido(idPedido: Long): Pedido? = pedidos.find { it.idPedido == idPedido }
 
-    // Versión simplificada: solo avanza de En preparación a Listo
+    // Mismas etapas que avanzarPedido, sin inventario ni repartidores reales
     override suspend fun avanzarEstado(idPedido: Long): Pedido? {
         if (fallar) errorSimulado()
-        return obtenerPedido(idPedido)?.also {
-            if (it.estado == EstadoPedido.EN_PREPARACION) it.cambiarEstado(EstadoPedido.LISTO)
+        return obtenerPedido(idPedido)?.also { pedido ->
+            when (pedido.estado) {
+                EstadoPedido.EN_PREPARACION -> pedido.cambiarEstado(EstadoPedido.LISTO)
+                EstadoPedido.LISTO -> if (!sinRepartidores) pedido.cambiarEstado(EstadoPedido.EN_CAMINO)
+                EstadoPedido.EN_CAMINO -> pedido.cambiarEstado(EstadoPedido.ENTREGADO)
+                else -> Unit
+            }
         }
     }
 

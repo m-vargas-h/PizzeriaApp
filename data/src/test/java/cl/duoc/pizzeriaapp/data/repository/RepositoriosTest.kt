@@ -5,6 +5,8 @@ import cl.duoc.pizzeriaapp.model.EstadoPedido
 import cl.duoc.pizzeriaapp.model.RETIRO_EN_LOCAL
 import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
@@ -63,5 +65,39 @@ class RepositoriosTest {
         // Quedan 3 champiñones después de los pedidos precargados; 2 vegetarianas necesitan 4
         val pedido = pedidos.crearPedido(clientes.obtenerClientes().first(), vegetariana, 2, "")
         assertEquals(EstadoPedido.RECHAZADO, pedido.estado)
+    }
+
+    // --- Acciones del listado y entrega (semana 8) ---
+
+    @Test
+    fun `despachar el pedido 1003 de retiro en local lo entrega`() = runBlocking {
+        // #1003 (Pedro Rojas, sin dirección) parte Listo
+        val pedido = pedidos.avanzarEstado(1003L)
+        assertEquals(EstadoPedido.ENTREGADO, pedido?.estado)
+    }
+
+    @Test
+    fun `cancelar un pedido en preparacion lo deja cancelado`() = runBlocking {
+        val pepperoni = productos.obtenerCatalogo().first { it.nombre == "Pepperoni" }
+        val nuevo = pedidos.crearPedido(clientes.obtenerClientes().first(), pepperoni, 1, "")
+
+        assertEquals(EstadoPedido.CANCELADO, pedidos.cancelarPedido(nuevo.idPedido)?.estado)
+        assertEquals(1, resumen.estadoActual().pedidosCancelados)
+    }
+
+    @Test
+    fun `entregarPedido solo entrega pedidos en camino y una sola vez`() = runBlocking {
+        // #1002 parte En camino y #1003 Listo
+        assertTrue(pedidos.entregarPedido(1002L))
+        assertFalse(pedidos.entregarPedido(1002L))
+        assertFalse(pedidos.entregarPedido(1003L))
+        assertEquals(EstadoPedido.ENTREGADO, pedidos.obtenerPedido(1002L)?.estado)
+    }
+
+    @Test
+    fun `un id inexistente no se encuentra ni se actualiza`() = runBlocking {
+        assertNull(pedidos.obtenerPedido(9999L))
+        assertNull(pedidos.avanzarEstado(9999L))
+        assertNull(pedidos.cancelarPedido(9999L))
     }
 }

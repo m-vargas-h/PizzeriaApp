@@ -107,4 +107,20 @@ class MainViewModelTest {
         assertEquals(0, viewModel.estado.value?.totalClientes)
         assertFalse(viewModel.cargando.value == true)
     }
+
+    // --- Sincronización al conectarse a Wi-Fi (ConnectivityReceiver, semana 8) ---
+
+    @Test
+    fun `sincronizarPedidos recarga el estado y avisa en el Snackbar`() = runTest(mainDispatcherRule.dispatcher) {
+        val repositorio = FakeResumenRepository()
+        val viewModel = MainViewModel(repositorio)
+        advanceUntilIdle()
+
+        repositorio.estado = estadoDePrueba(clientes = listOf(clienteDePrueba(), clienteDePrueba("Luis Rojas")))
+        viewModel.sincronizarPedidos()
+        advanceUntilIdle()
+
+        assertEquals(2, viewModel.estado.value?.totalClientes)
+        assertEquals("Wi-Fi conectado: 0 pedidos sincronizados", viewModel.mensaje.value)
+    }
 }
