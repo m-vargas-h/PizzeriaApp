@@ -64,7 +64,8 @@ class FakeClienteRepository(var fallar: Boolean = false) : ClienteRepository {
             nombre,
             telefono.ifBlank { TELEFONO_POR_DEFECTO },
             correo.ifBlank { CORREO_POR_DEFECTO },
-            direccion.ifBlank { RETIRO_EN_LOCAL }
+            direccion.ifBlank { RETIRO_EN_LOCAL },
+            id = clientes.size + 1
         )
         return clientes.find { it == cliente } ?: cliente.also { clientes.add(it) }
     }

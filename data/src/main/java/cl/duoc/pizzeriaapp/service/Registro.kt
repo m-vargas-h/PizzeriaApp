@@ -14,6 +14,9 @@ class Registro {
     // Set: un cliente repetido no se agrega dos veces
     private val clientes = mutableSetOf<Cliente>()
 
+    // Correlativo del próximo cliente: solo avanza cuando se registra un cliente nuevo
+    private var siguienteIdCliente = 1
+
     // LinkedHashSet: mantiene el orden del menú y no admite productos duplicados
     private val catalogo = linkedSetOf<Producto>()
 
@@ -28,13 +31,14 @@ class Registro {
             ?.joinToString(" ") { palabra -> palabra.lowercase().replaceFirstChar { it.uppercase() } }
             ?: "Cliente sin nombre"
         val direccionFinal = direccion?.takeIf { it.isNotBlank() }?.trim() ?: RETIRO_EN_LOCAL
-        val cliente = Cliente(nombreFinal, validarTelefono(telefono), validarCorreo(correo), direccionFinal)
+        val cliente = Cliente(nombreFinal, validarTelefono(telefono), validarCorreo(correo), direccionFinal, siguienteIdCliente)
 
-        // add retorna false si el Set ya contiene un cliente igual
+        // add retorna false si el Set ya contiene un cliente igual: se retorna el existente (con su id original)
         if (!clientes.add(cliente)) {
             println("  Cliente duplicado: ${cliente.nombre} (${cliente.correo}) ya está registrado. Se usa el registro existente.")
             return clientes.first { it == cliente }
         }
+        siguienteIdCliente++
         return cliente
     }
 

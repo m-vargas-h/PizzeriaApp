@@ -18,6 +18,7 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
+import cl.duoc.pizzeriaapp.model.Cliente
 import cl.duoc.pizzeriaapp.model.Usuario
 import cl.duoc.pizzeriaapp.ui.components.FormularioCliente
 import cl.duoc.pizzeriaapp.ui.components.TituloSeccion
@@ -67,7 +68,8 @@ fun ClientesScreen(
 @Composable
 private fun FilaUsuario(usuario: Usuario) {
     Column(modifier = Modifier.fillMaxWidth().padding(vertical = 4.dp)) {
-        Text(text = usuario.describir())
+        // Los clientes muestran su id (asignado por Registro); los repartidores no tienen
+        Text(text = if (usuario is Cliente) "#${usuario.id} · ${usuario.describir()}" else usuario.describir())
         Text(text = usuario.contacto(), style = MaterialTheme.typography.bodySmall)
     }
 }

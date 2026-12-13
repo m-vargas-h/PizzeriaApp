@@ -39,12 +39,13 @@ fun FormularioPedido(
     onCrear: (cliente: Cliente, producto: Producto, cantidad: Int, notas: String) -> Unit,
     onCerrar: () -> Unit
 ) {
-    // rememberSaveable con el índice elegido: la selección se conserva al rotar la pantalla
-    // (Cliente y Producto no son Parcelable; guardar su posición en la lista es la solución más simple)
-    var indiceCliente by rememberSaveable { mutableStateOf<Int?>(null) }
-    var indiceProducto by rememberSaveable { mutableStateOf<Int?>(null) }
-    val cliente = indiceCliente?.let { clientes.getOrNull(it) }
-    val producto = indiceProducto?.let { productos.getOrNull(it) }
+    // rememberSaveable con el identificador elegido (retroalimentación semana 7): la selección se conserva al rotar
+    // y sigue apuntando al mismo registro aunque cambie el orden de la lista o se agreguen clientes
+    // Cliente: id único que asigna Registro · Producto: nombre, único en el catálogo (regla de su equals)
+    var clienteIdSeleccionado by rememberSaveable { mutableStateOf<Int?>(null) }
+    var productoSeleccionado by rememberSaveable { mutableStateOf<String?>(null) }
+    val cliente = clientes.firstOrNull { it.id == clienteIdSeleccionado }
+    val producto = productos.firstOrNull { it.nombre == productoSeleccionado }
     var cantidadTexto by rememberSaveable { mutableStateOf("1") }
     var notas by rememberSaveable { mutableStateOf("") }
 
@@ -67,14 +68,14 @@ fun FormularioPedido(
                     seleccionado = cliente,
                     opciones = clientes,
                     texto = { it.nombre },
-                    onSeleccionar = { indiceCliente = clientes.indexOf(it) }
+                    onSeleccionar = { clienteIdSeleccionado = it.id }
                 )
                 Selector(
                     etiqueta = "Producto",
                     seleccionado = producto,
                     opciones = productos,
                     texto = { "${it.nombre} - ${formatearPesos(it.precio)}" },
-                    onSeleccionar = { indiceProducto = productos.indexOf(it) }
+                    onSeleccionar = { productoSeleccionado = it.nombre }
                 )
                 OutlinedTextField(
                     value = cantidadTexto,

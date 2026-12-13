@@ -47,4 +47,25 @@ class RegistroTest {
         registro.registrarCliente("Luis Mora", "987654321", "luis@mail.cl", null)
         assertEquals(listOf("Ana Soto", "Luis Mora"), registro.obtenerClientes().map { it.nombre })
     }
+
+    // --- Identificador único (retroalimentación semana 7) ---
+
+    @Test
+    fun `cada cliente nuevo recibe un id correlativo`() {
+        val registro = Registro()
+        val primero = registro.registrarCliente("Ana Soto", "912345678", "ana@mail.cl", "Los Aromos 456")
+        val segundo = registro.registrarCliente("Pedro Rojas", "87651234", "pedro@correo.cl", null)
+        assertEquals(1, primero.id)
+        assertEquals(2, segundo.id)
+    }
+
+    @Test
+    fun `un cliente duplicado conserva su id y no consume el siguiente`() {
+        val registro = Registro()
+        val original = registro.registrarCliente("Ana Soto", "912345678", "ana@mail.cl", "Los Aromos 456")
+        val repetido = registro.registrarCliente("ANA SOTO", "987654321", "ana@mail.cl", "Otra dirección")
+        val nuevo = registro.registrarCliente("Pedro Rojas", "87651234", "pedro@correo.cl", null)
+        assertEquals(original.id, repetido.id)
+        assertEquals(2, nuevo.id)
+    }
 }
