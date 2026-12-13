@@ -23,6 +23,17 @@ android {
     buildFeatures {
         compose = true
     }
+
+    // JaCoCo (retroalimentación semana 7): cobertura de las pruebas unitarias de los ViewModels
+    // Reporte: ./gradlew :ui:createDebugUnitTestCoverageReport -> ui/build/reports/coverage/test/debug/index.html
+    buildTypes {
+        debug {
+            enableUnitTestCoverage = true
+        }
+    }
+    testCoverage {
+        jacocoVersion = libs.versions.jacoco.get()
+    }
 }
 
 dependencies {

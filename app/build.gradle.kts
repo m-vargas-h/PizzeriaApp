@@ -20,6 +20,13 @@ android {
     }
 
     buildTypes {
+        // JaCoCo (retroalimentación semana 7): cobertura de las pruebas instrumentadas (AVD) y unitarias
+        // Reporte: ./gradlew :app:createDebugAndroidTestCoverageReport
+        //   -> app/build/reports/coverage/androidTest/debug/connected/index.html
+        debug {
+            enableAndroidTestCoverage = true
+            enableUnitTestCoverage = true
+        }
         release {
             optimization {
                 enable = true
@@ -35,6 +42,9 @@ android {
     }
     buildFeatures {
         compose = true
+    }
+    testCoverage {
+        jacocoVersion = libs.versions.jacoco.get()
     }
 }
 

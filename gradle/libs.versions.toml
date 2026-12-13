@@ -12,6 +12,8 @@ composeBom = "2026.02.01"
 desugarJdkLibs = "2.1.5"
 coroutines = "1.10.2"
 archCoreTesting = "2.2.0"
+# JaCoCo: cobertura de las pruebas (retroalimentación semana 7)
+jacoco = "0.8.13"
 
 [libraries]
 androidx-core-ktx = { group = "androidx.core", name = "core-ktx", version.ref = "coreKtx" }

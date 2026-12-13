@@ -1,6 +1,8 @@
 plugins {
     id("java-library")
     alias(libs.plugins.jetbrains.kotlin.jvm)
+    // Cobertura de las pruebas unitarias (retroalimentación semana 7)
+    jacoco
 }
 java {
     sourceCompatibility = JavaVersion.VERSION_11
@@ -19,4 +21,20 @@ dependencies {
 
     // Pruebas unitarias de la lógica de negocio (JUnit 4, ya definido en el catálogo de versiones)
     testImplementation(libs.junit)
+}
+
+// JaCoCo: al terminar las pruebas (test) se genera el reporte de cobertura
+// HTML: data/build/reports/jacoco/test/html/index.html
+jacoco {
+    toolVersion = libs.versions.jacoco.get()
+}
+tasks.test {
+    finalizedBy(tasks.jacocoTestReport)
+}
+tasks.jacocoTestReport {
+    dependsOn(tasks.test)
+    reports {
+        html.required = true
+        xml.required = true
+    }
 }
