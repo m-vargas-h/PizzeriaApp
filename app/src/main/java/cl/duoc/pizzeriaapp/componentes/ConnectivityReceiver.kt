@@ -6,37 +6,56 @@ import android.content.Intent
 import android.content.IntentFilter
 import android.net.ConnectivityManager
 import android.net.NetworkCapabilities
+import android.net.NetworkInfo
+import android.net.wifi.WifiManager
+import android.util.Log
+import androidx.core.content.IntentCompat
 
-// Broadcast Receiver de evento del sistema: cambios de conectividad
-// Se registra en tiempo de ejecución (PizzeriaActivity.onStart) porque desde Android 7 este evento
-// ya no llega a receivers declarados en el manifest
+// Broadcast Receiver de eventos del sistema: cambios de conectividad y de conexión Wi-Fi
+// Se registra en tiempo de ejecución (PizzeriaActivity.onStart) porque desde Android 7 estos eventos
+// ya no llegan a receivers declarados en el manifest
 // Al pasar de "sin Wi-Fi" a "con Wi-Fi" se sincronizan los pedidos
 class ConnectivityReceiver(private val onWifiConectado: () -> Unit) : BroadcastReceiver() {
 
     // Último estado conocido: solo se avisa en el cambio a Wi-Fi, no en cada evento de red
     private var wifiConectado = false
 
+    @Suppress("DEPRECATION")
     override fun onReceive(context: Context, intent: Intent) {
-        @Suppress("DEPRECATION")
-        if (intent.action != ConnectivityManager.CONNECTIVITY_ACTION) return
+        val conectadoAhora = when (intent.action) {
+            // Evento propio del Wi-Fi: trae el estado de la conexión
+            WifiManager.NETWORK_STATE_CHANGED_ACTION ->
+                IntentCompat.getParcelableExtra(intent, WifiManager.EXTRA_NETWORK_INFO, NetworkInfo::class.java)
+                    ?.isConnected ?: hayWifi(context)
+            ConnectivityManager.CONNECTIVITY_ACTION -> hayWifi(context)
+            else -> return
+        }
+        Log.d(TAG, "${intent.action} · wifi=$conectadoAhora · inicial=$isInitialStickyBroadcast")
 
-        val conectadoAhora = estaEnWifi(context)
         // isInitialStickyBroadcast: al registrarse, el sistema entrega el estado actual; solo se guarda, sin alerta
         val pasoAWifi = !isInitialStickyBroadcast && conectadoAhora && !wifiConectado
         wifiConectado = conectadoAhora
         if (pasoAWifi) onWifiConectado()
     }
 
-    // Requiere ACCESS_NETWORK_STATE
-    private fun estaEnWifi(context: Context): Boolean {
+    // Alguna red conectada es Wi-Fi (no solo la activa: mientras el sistema valida el Wi-Fi,
+    // la red activa puede seguir siendo la de datos móviles). Requiere ACCESS_NETWORK_STATE
+    @Suppress("DEPRECATION")
+    private fun hayWifi(context: Context): Boolean {
         val connectivityManager = context.getSystemService(ConnectivityManager::class.java)
-        val capacidades = connectivityManager.getNetworkCapabilities(connectivityManager.activeNetwork) ?: return false
-        return capacidades.hasTransport(NetworkCapabilities.TRANSPORT_WIFI)
+        return connectivityManager.allNetworks.any { red ->
+            connectivityManager.getNetworkCapabilities(red)?.hasTransport(NetworkCapabilities.TRANSPORT_WIFI) == true
+        }
     }
 
     companion object {
-        // Intent Filter: el receiver solo escucha cambios de conectividad
+        private const val TAG = "ConnectivityReceiver"
+
+        // Intent Filter: el receiver escucha cambios de conectividad y de conexión Wi-Fi
         @Suppress("DEPRECATION")
-        fun filtro() = IntentFilter(ConnectivityManager.CONNECTIVITY_ACTION)
+        fun filtro() = IntentFilter().apply {
+            addAction(ConnectivityManager.CONNECTIVITY_ACTION)
+            addAction(WifiManager.NETWORK_STATE_CHANGED_ACTION)
+        }
     }
 }

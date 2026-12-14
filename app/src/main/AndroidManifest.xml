@@ -9,6 +9,8 @@
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE_DATA_SYNC" />
     <!-- ConnectivityReceiver: consultar si el dispositivo está conectado a Wi-Fi -->
     <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
+    <!-- ConnectivityReceiver: eventos de conexión Wi-Fi -->
+    <uses-permission android:name="android.permission.ACCESS_WIFI_STATE" />
 
     <!-- Permiso propio para leer PedidosProvider. signature: solo apps firmadas con la misma llave
          (la app de gestión externa de la pizzería) lo obtienen -->
