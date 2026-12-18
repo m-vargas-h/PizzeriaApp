@@ -14,6 +14,10 @@ coroutines = "1.10.2"
 archCoreTesting = "2.2.0"
 # JaCoCo: cobertura de las pruebas (retroalimentación semana 7)
 jacoco = "0.8.13"
+# Room: persistencia local de las cuentas de usuario (EFT)
+room = "2.8.4"
+# KSP: genera el código de Room (reemplaza a kapt, incompatible con el Kotlin integrado de AGP 9)
+ksp = "2.3.4"
 
 [libraries]
 androidx-core-ktx = { group = "androidx.core", name = "core-ktx", version.ref = "coreKtx" }
@@ -48,10 +52,15 @@ kotlinx-coroutines-android = { group = "org.jetbrains.kotlinx", name = "kotlinx-
 # Pruebas de ViewModels: dispatcher de prueba (runTest) y LiveData sin hilo principal de Android (InstantTaskExecutorRule)
 kotlinx-coroutines-test = { group = "org.jetbrains.kotlinx", name = "kotlinx-coroutines-test", version.ref = "coroutines" }
 androidx-arch-core-testing = { group = "androidx.arch.core", name = "core-testing", version.ref = "archCoreTesting" }
+# Room: base de datos local (usuarios); el compilador se ejecuta con KSP
+androidx-room-runtime = { group = "androidx.room", name = "room-runtime", version.ref = "room" }
+androidx-room-ktx = { group = "androidx.room", name = "room-ktx", version.ref = "room" }
+androidx-room-compiler = { group = "androidx.room", name = "room-compiler", version.ref = "room" }
 
 [plugins]
 android-application = { id = "com.android.application", version.ref = "agp" }
 android-library = { id = "com.android.library", version.ref = "agp" }
 kotlin-compose = { id = "org.jetbrains.kotlin.plugin.compose", version.ref = "kotlin" }
 jetbrains-kotlin-jvm = { id = "org.jetbrains.kotlin.jvm", version.ref = "kotlin" }
+ksp = { id = "com.google.devtools.ksp", version.ref = "ksp" }
 

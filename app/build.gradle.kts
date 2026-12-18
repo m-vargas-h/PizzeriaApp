@@ -1,6 +1,8 @@
 plugins {
     alias(libs.plugins.android.application)
     alias(libs.plugins.kotlin.compose)
+    // KSP: genera la implementación de la base de datos Room
+    alias(libs.plugins.ksp)
 }
 
 android {
@@ -64,6 +66,10 @@ dependencies {
     implementation(libs.androidx.lifecycle.runtime.ktx)
     // Coroutines en EntregaService (serviceScope, delay)
     implementation(libs.kotlinx.coroutines.android)
+    // Room: cuentas de usuario (login, bloqueo por intentos y código de recuperación)
+    implementation(libs.androidx.room.runtime)
+    implementation(libs.androidx.room.ktx)
+    ksp(libs.androidx.room.compiler)
     coreLibraryDesugaring(libs.desugar.jdk.libs)
     testImplementation(libs.junit)
     androidTestImplementation(platform(libs.androidx.compose.bom))

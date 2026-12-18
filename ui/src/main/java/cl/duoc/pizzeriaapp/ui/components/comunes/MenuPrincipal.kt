@@ -5,11 +5,13 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
+import androidx.compose.material.icons.automirrored.filled.ExitToApp
 import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.MoreVert
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -33,7 +35,9 @@ import cl.duoc.pizzeriaapp.ui.navigation.Pantalla
 fun PizzeriaTopBar(
     pantallaActual: Pantalla,
     onNavegar: (Pantalla) -> Unit,
-    onVolver: (() -> Unit)? = null
+    onVolver: (() -> Unit)? = null,
+    // null: sin opción de cerrar sesión (por ejemplo, en vistas previas)
+    onCerrarSesion: (() -> Unit)? = null
 ) {
     // Estado del menú: abierto o cerrado
     var menuAbierto by remember { mutableStateOf(false) }
@@ -83,6 +87,19 @@ fun PizzeriaTopBar(
                             onClick = {
                                 menuAbierto = false
                                 if (pantalla != pantallaActual) onNavegar(pantalla)
+                            }
+                        )
+                    }
+                    if (onCerrarSesion != null) {
+                        HorizontalDivider()
+                        DropdownMenuItem(
+                            text = { Text(text = "Cerrar sesión") },
+                            leadingIcon = {
+                                Icon(imageVector = Icons.AutoMirrored.Filled.ExitToApp, contentDescription = null)
+                            },
+                            onClick = {
+                                menuAbierto = false
+                                onCerrarSesion()
                             }
                         )
                     }

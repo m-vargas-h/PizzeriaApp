@@ -31,9 +31,9 @@
         android:supportsRtl="true"
         android:theme="@style/Theme.PizzeriaApp">
 
-        <!-- Pantalla principal: única Activity que se abre desde el launcher -->
+        <!-- Punto de entrada: inicio de sesión del personal autorizado (única Activity del launcher) -->
         <activity
-            android:name=".MainActivity"
+            android:name=".LoginActivity"
             android:exported="true"
             android:label="@string/app_name"
             android:theme="@style/Theme.PizzeriaApp"
@@ -44,6 +44,14 @@
                 <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
         </activity>
+
+        <!-- Pantalla principal: se abre solo después de iniciar sesión -->
+        <activity
+            android:name=".MainActivity"
+            android:exported="false"
+            android:label="@string/app_name"
+            android:theme="@style/Theme.PizzeriaApp"
+            android:windowSoftInputMode="adjustResize" />
 
         <!-- Activities secundarias: solo se abren desde la app (intents explícitos), por eso exported="false" -->
         <activity

@@ -40,7 +40,9 @@ fun PizzeriaRoute(
     onExportarPedidos: () -> Unit = {},
     // La Activity comparte un pedido con otra app (intent implícito)
     onCompartirPedido: (Pedido) -> Unit = {},
-    idPedidoSeleccionado: Long? = null
+    idPedidoSeleccionado: Long? = null,
+    // La Activity borra la sesión y vuelve a LoginActivity
+    onCerrarSesion: (() -> Unit)? = null
 ) {
     // observeAsState: cada vez que un LiveData publica un valor nuevo, la pantalla se recompone
     val estado by mainViewModel.estado.observeAsState()
@@ -110,7 +112,8 @@ fun PizzeriaRoute(
             PizzeriaTopBar(
                 pantallaActual = pantalla,
                 onNavegar = onNavegar,
-                onVolver = onVolver
+                onVolver = onVolver,
+                onCerrarSesion = onCerrarSesion
             )
         },
         snackbarHost = { SnackbarHost(snackbarHostState) }

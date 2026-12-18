@@ -35,8 +35,9 @@ abstract class PizzeriaActivity : ComponentActivity() {
     // Solo ConfirmacionPedidoActivity lo sobrescribe (id que viene en el enlace externo)
     protected open val idPedidoSeleccionado: Long? = null
 
+    private val container by lazy { (application as PizzeriaApplication).container }
+
     private val factory by lazy {
-        val container = (application as PizzeriaApplication).container
         PizzeriaViewModelFactory.crear(
             container.resumenRepository,
             container.clienteRepository,
@@ -56,6 +57,14 @@ abstract class PizzeriaActivity : ComponentActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+
+        // Pantallas protegidas: sin sesión (por ejemplo, al abrir el enlace pizzeriaapp://pedido/{id}) se va al login
+        // finish() en onCreate: el sistema no llama onStart/onStop, así que los receivers no se registran
+        if (container.authRepository.sesionActual() == null) {
+            irALogin()
+            return
+        }
+
         enableEdgeToEdge()
 
         setContent {
@@ -73,7 +82,8 @@ abstract class PizzeriaActivity : ComponentActivity() {
                     onExportarPedidos = ::exportarPedidos,
                     // Intent implícito: compartir los datos del pedido con otra app (correo, mensajería...)
                     onCompartirPedido = { pedido -> startActivity(CompartirPedido.intent(pedido)) },
-                    idPedidoSeleccionado = idPedidoSeleccionado
+                    idPedidoSeleccionado = idPedidoSeleccionado,
+                    onCerrarSesion = ::cerrarSesion
                 )
             }
         }
@@ -115,6 +125,20 @@ abstract class PizzeriaActivity : ComponentActivity() {
             // createChooser: el usuario elige la app (correo, mensajería, Drive...)
             startActivity(Intent.createChooser(envio, "Exportar pedidos"))
         }
+    }
+
+    private fun cerrarSesion() {
+        container.authRepository.cerrarSesion()
+        irALogin()
+    }
+
+    // NEW_TASK + CLEAR_TASK: se eliminan todas las Activities de la pila; con atrás no se vuelve a una pantalla protegida
+    private fun irALogin() {
+        startActivity(
+            Intent(this, LoginActivity::class.java)
+                .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TASK)
+        )
+        finish()
     }
 
     // Intent explícito: se indica la clase exacta de la Activity de destino
