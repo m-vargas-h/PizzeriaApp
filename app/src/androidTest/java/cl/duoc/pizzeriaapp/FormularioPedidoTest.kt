@@ -12,9 +12,9 @@ import androidx.compose.ui.test.performClick
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import cl.duoc.pizzeriaapp.data.crearMenu
 import cl.duoc.pizzeriaapp.model.Cliente
-import cl.duoc.pizzeriaapp.model.Producto
 import cl.duoc.pizzeriaapp.ui.components.formularios.FormularioPedido
 import cl.duoc.pizzeriaapp.ui.theme.PizzeriaAppTheme
+import cl.duoc.pizzeriaapp.ui.viewmodel.EntradaPedido
 import cl.duoc.pizzeriaapp.ui.viewmodel.ValidacionPedido
 import org.junit.Rule
 import org.junit.Test
@@ -34,10 +34,10 @@ class FormularioPedidoTest {
     private val catalogo = crearMenu()
 
     // Validación mínima para la prueba (la validación real vive en RegistroViewModel)
-    private fun validar(cliente: Cliente?, producto: Producto?, cantidadTexto: String) = ValidacionPedido(
-        cantidad = cantidadTexto.toIntOrNull(),
+    private fun validar(entrada: EntradaPedido) = ValidacionPedido(
+        cantidad = entrada.cantidadTexto.toIntOrNull(),
         errorCantidad = null,
-        faltaSeleccion = cliente == null || producto == null
+        faltaSeleccion = entrada.cliente == null || entrada.producto == null
     )
 
     @Test
@@ -50,7 +50,7 @@ class FormularioPedidoTest {
                     clientes = clientes,
                     productos = productos,
                     validar = ::validar,
-                    onCrear = { _, _, _, _ -> },
+                    onCrear = {},
                     onCerrar = {}
                 )
             }

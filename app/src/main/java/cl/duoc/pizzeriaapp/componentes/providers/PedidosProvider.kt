@@ -74,7 +74,7 @@ class PedidosProvider : ContentProvider() {
         PedidosContract.CLIENTE to pedido.cliente.nombre,
         PedidosContract.CORREO to pedido.cliente.correo,
         PedidosContract.ESTADO to pedido.estado.descripcion,
-        PedidosContract.PRODUCTOS to pedido.items.joinToString(", ") { "${it.cantidad}x ${it.producto.nombre}" },
+        PedidosContract.PRODUCTOS to pedido.detalleProductos(),
         PedidosContract.TOTAL to pedido.total,
         PedidosContract.REPARTIDOR to pedido.repartidor?.nombre,
         PedidosContract.FECHA to pedido.fecha.toString()

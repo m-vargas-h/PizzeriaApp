@@ -50,7 +50,7 @@ fun despacharPedido(pedido: Pedido, repartidores: List<Repartidor>): EstadoPedid
     pedido.cambiarEstado(EstadoPedido.LISTO)
     notificarCliente(pedido, "tu pedido está listo")
 
-    if (pedido.cliente.esRetiroEnLocal()) {
+    if (pedido.esRetiroEnLocal()) {
         pedido.cambiarEstado(EstadoPedido.ENTREGADO)
         println("Pedido #${pedido.idPedido} retirado en el local por ${pedido.cliente.nombre}.")
         notificarCliente(pedido, "retiraste tu pedido en el local. ¡Buen provecho!")
@@ -66,6 +66,7 @@ fun despacharPedido(pedido: Pedido, repartidores: List<Repartidor>): EstadoPedid
 }
 
 // Avanza un pedido una sola etapa (botón Actualizar del listado y entrega del servicio). Retorna el estado final
+// Retiro o despacho según la preferencia de entrega del pedido
 // En preparación -> Listo · Listo -> Entregado (retiro en local) o En camino (repartidor más cercano) · En camino -> Entregado
 fun avanzarPedido(pedido: Pedido, repartidores: List<Repartidor>): EstadoPedido {
     when (pedido.estado) {
@@ -73,7 +74,7 @@ fun avanzarPedido(pedido: Pedido, repartidores: List<Repartidor>): EstadoPedido 
             pedido.cambiarEstado(EstadoPedido.LISTO)
             notificarCliente(pedido, "tu pedido está listo")
         }
-        EstadoPedido.LISTO -> if (pedido.cliente.esRetiroEnLocal()) {
+        EstadoPedido.LISTO -> if (pedido.esRetiroEnLocal()) {
             pedido.cambiarEstado(EstadoPedido.ENTREGADO)
             notificarCliente(pedido, "retiraste tu pedido en el local. ¡Buen provecho!")
         } else {

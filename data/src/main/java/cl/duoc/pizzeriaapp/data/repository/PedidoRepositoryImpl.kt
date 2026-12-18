@@ -1,24 +1,27 @@
 package cl.duoc.pizzeriaapp.data.repository
 
 import cl.duoc.pizzeriaapp.data.FuenteDatosPizzeria
-import cl.duoc.pizzeriaapp.model.Cliente
 import cl.duoc.pizzeriaapp.model.EstadoPedido
-import cl.duoc.pizzeriaapp.model.ItemPedido
 import cl.duoc.pizzeriaapp.model.Pedido
-import cl.duoc.pizzeriaapp.model.Producto
+import cl.duoc.pizzeriaapp.model.ResultadoOperacion
+import cl.duoc.pizzeriaapp.model.SolicitudPedido
+import cl.duoc.pizzeriaapp.model.TipoEntrega
 import cl.duoc.pizzeriaapp.service.avanzarPedido
 import cl.duoc.pizzeriaapp.service.procesarPedido
+import java.time.LocalTime
 
 class PedidoRepositoryImpl(private val fuente: FuenteDatosPizzeria) : PedidoRepository {
 
     // Los mensajes de procesarPedido (inventario, notificaciones, despacho) se siguen viendo en Logcat
-    override suspend fun crearPedido(cliente: Cliente, producto: Producto, cantidad: Int, notas: String): Pedido =
+    override suspend fun crearPedido(solicitud: SolicitudPedido): Pedido =
         fuente.ejecutar(DEMORA_PEDIDO_MS) { jornada ->
             val pedido = Pedido(
                 idPedido = jornada.proximoIdPedido(),
-                cliente = cliente,
-                items = listOf(ItemPedido(producto, cantidad)),
-                notas = notas.ifBlank { null }
+                cliente = solicitud.cliente,
+                items = listOf(solicitud.aItem()),
+                notas = solicitud.notas.ifBlank { null },
+                tipoEntrega = solicitud.tipoEntrega,
+                horaEntrega = solicitud.horaEntrega
             )
             jornada.agregarPedido(pedido)
             procesarPedido(pedido, jornada.inventario, jornada.repartidores, EstadoPedido.EN_PREPARACION)
@@ -48,6 +51,19 @@ class PedidoRepositoryImpl(private val fuente: FuenteDatosPizzeria) : PedidoRepo
             if (pedido == null || pedido.estado != EstadoPedido.EN_CAMINO) false
             else avanzarPedido(pedido, jornada.repartidores) == EstadoPedido.ENTREGADO
         }
+
+    override suspend fun actualizarEntrega(
+        idPedido: Long,
+        tipo: TipoEntrega,
+        hora: LocalTime?,
+        notas: String
+    ): ResultadoOperacion =
+        fuente.ejecutar(DEMORA_ACTUALIZACION_MS) { jornada ->
+            jornada.buscarPedido(idPedido)?.actualizarEntrega(tipo, hora, notas) ?: ResultadoOperacion.NO_ENCONTRADO
+        }
+
+    override suspend fun eliminarPedido(idPedido: Long): ResultadoOperacion =
+        fuente.ejecutar(DEMORA_ACTUALIZACION_MS) { it.eliminarPedido(idPedido) }
 
     companion object {
         private const val DEMORA_PEDIDO_MS = 1000L

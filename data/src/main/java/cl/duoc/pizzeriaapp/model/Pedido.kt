@@ -1,18 +1,37 @@
 package cl.duoc.pizzeriaapp.model
 
 import java.time.LocalDate
+import java.time.LocalTime
+import cl.duoc.pizzeriaapp.utils.formatearHora
 import cl.duoc.pizzeriaapp.utils.aplicarPorcentaje
 import cl.duoc.pizzeriaapp.utils.dividirRedondeado
 import cl.duoc.pizzeriaapp.annotations.esPromocionable
 
 // Pedido con varios productos; los precios ya incluyen IVA
+// tipoEntrega y horaEntrega: preferencias de entrega (horaEntrega null = lo antes posible)
 class Pedido(
     val idPedido: Long,
     val cliente: Cliente,
     val items: List<ItemPedido>,
-    val notas: String? = null,                // opcional
-    val fecha: LocalDate = LocalDate.now()    // define si aplica la promoción
+    notas: String? = null,                    // opcional
+    val fecha: LocalDate = LocalDate.now(),   // define si aplica la promoción
+    tipoEntrega: TipoEntrega = TipoEntrega.porDefecto(cliente),
+    horaEntrega: LocalTime? = null
 ) {
+    init {
+        require(tipoEntrega == TipoEntrega.RETIRO || !cliente.esRetiroEnLocal()) {
+            "${cliente.nombre} no tiene dirección registrada: el pedido solo puede retirarse en el local."
+        }
+    }
+
+    // Datos de entrega editables mientras el pedido no sale a reparto (actualizarEntrega)
+    var notas: String? = notas
+        private set
+    var tipoEntrega: TipoEntrega = tipoEntrega
+        private set
+    var horaEntrega: LocalTime? = horaEntrega
+        private set
+
     // El estado solo cambia mediante cambiarEstado()
     var estado: EstadoPedido = EstadoPedido.PENDIENTE
         private set
@@ -36,6 +55,31 @@ class Pedido(
     // Solo se cancela antes de salir a reparto: un pedido en camino o finalizado ya no se cancela
     val puedeCancelarse: Boolean
         get() = estado in ESTADOS_CANCELABLES
+
+    // La entrega se edita con las mismas reglas que la cancelación: antes de salir a reparto
+    val puedeEditarseEntrega: Boolean
+        get() = estado in ESTADOS_CANCELABLES
+
+    // Solo se eliminan del registro los pedidos cancelados o rechazados; los entregados quedan como historial
+    val puedeEliminarse: Boolean
+        get() = estado == EstadoPedido.CANCELADO || estado == EstadoPedido.RECHAZADO
+
+    fun esRetiroEnLocal(): Boolean = tipoEntrega == TipoEntrega.RETIRO
+
+    fun actualizarEntrega(tipo: TipoEntrega, hora: LocalTime?, nuevasNotas: String?): ResultadoOperacion {
+        if (!puedeEditarseEntrega) return ResultadoOperacion.NO_EDITABLE
+        if (tipo == TipoEntrega.DESPACHO && cliente.esRetiroEnLocal()) return ResultadoOperacion.SIN_DIRECCION
+        tipoEntrega = tipo
+        horaEntrega = hora
+        notas = nuevasNotas?.takeIf { it.isNotBlank() }
+        return ResultadoOperacion.EXITOSA
+    }
+
+    // Textos para listados, confirmación y para compartir
+    fun detalleProductos(): String = items.joinToString(", ") { it.descripcion() }
+
+    fun descripcionEntrega(): String =
+        "${tipoEntrega.descripcion} · " + (horaEntrega?.let { "a las ${formatearHora(it)}" } ?: "lo antes posible")
 
     fun cancelar(): Boolean {
         if (!puedeCancelarse) {
@@ -85,15 +129,16 @@ class Pedido(
         require(cliente == otro.cliente) {
             "Solo se pueden combinar pedidos del mismo cliente (${cliente.nombre} / ${otro.cliente.nombre})."
         }
+        // Se suman las líneas del mismo producto con el mismo tamaño y extras
         val itemsCombinados = (items + otro.items)
-            .groupBy { it.producto }
-            .map { (producto, lineas) -> ItemPedido(producto, lineas.sumOf { it.cantidad }) }
+            .groupBy { Triple(it.producto, it.tamano, it.extras) }
+            .map { (clave, lineas) -> ItemPedido(clave.first, lineas.sumOf { it.cantidad }, clave.second, clave.third) }
         val notasCombinadas = listOfNotNull(notas, otro.notas)
             .filter { it.isNotBlank() }
             .joinToString(" | ")
             .ifBlank { null }
         val fechaCombinada = if (otro.fecha.isAfter(fecha)) otro.fecha else fecha
-        return Pedido(++contadorCombinados, cliente, itemsCombinados, notasCombinadas, fechaCombinada)
+        return Pedido(++contadorCombinados, cliente, itemsCombinados, notasCombinadas, fechaCombinada, tipoEntrega, horaEntrega)
     }
 
     // Desestructuración: val (cliente, productos, total) = pedido

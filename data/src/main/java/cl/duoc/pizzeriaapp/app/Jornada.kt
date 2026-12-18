@@ -6,6 +6,7 @@ import cl.duoc.pizzeriaapp.data.crearRepartidores
 import cl.duoc.pizzeriaapp.model.Pedido
 import cl.duoc.pizzeriaapp.model.Producto
 import cl.duoc.pizzeriaapp.model.Repartidor
+import cl.duoc.pizzeriaapp.model.ResultadoOperacion
 import cl.duoc.pizzeriaapp.service.Inventario
 import cl.duoc.pizzeriaapp.service.Registro
 
@@ -35,4 +36,21 @@ class Jornada(primerIdPedido: Long = 1001L) {
     fun pedidosDelDia(): Array<Pedido> = pedidos.toTypedArray()
 
     fun buscarPedido(id: Long): Pedido? = pedidos.find { it.idPedido == id }
+
+    // Un cliente con pedidos sin finalizar no se elimina (quedarían pedidos en curso sin cliente)
+    // Sus pedidos finalizados se conservan en el listado como historial
+    fun eliminarCliente(idCliente: Int): ResultadoOperacion {
+        if (registro.buscarCliente(idCliente) == null) return ResultadoOperacion.NO_ENCONTRADO
+        if (pedidos.any { it.cliente.id == idCliente && !it.estado.esFinal }) return ResultadoOperacion.CON_PEDIDOS_ACTIVOS
+        registro.eliminarCliente(idCliente)
+        return ResultadoOperacion.EXITOSA
+    }
+
+    // Solo pedidos cancelados o rechazados (los demás se cancelan primero; los entregados son historial)
+    fun eliminarPedido(id: Long): ResultadoOperacion {
+        val pedido = buscarPedido(id) ?: return ResultadoOperacion.NO_ENCONTRADO
+        if (!pedido.puedeEliminarse) return ResultadoOperacion.NO_ELIMINABLE
+        pedidos.remove(pedido)
+        return ResultadoOperacion.EXITOSA
+    }
 }

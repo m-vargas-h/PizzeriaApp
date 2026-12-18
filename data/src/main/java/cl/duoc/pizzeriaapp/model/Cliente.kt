@@ -11,13 +11,31 @@ const val SIN_ID = 0
 // Cliente hereda nombre y contacto de Usuario
 // id: identificador único que asigna Registro (correlativo); la UI lo usa para conservar la selección
 // SIN_ID: cliente creado fuera de Registro (pruebas)
+// preferencias: preferencias de compra (ej. "Sin cebolla, paga con tarjeta") para un servicio personalizado
 class Cliente(
     nombre: String,
     telefono: String,
     correo: String,
-    val direccion: String,
-    val id: Int = SIN_ID
+    direccion: String,
+    val id: Int = SIN_ID,
+    preferencias: String = ""
 ) : Usuario(nombre, telefono, correo) {
+
+    // private set: solo Registro los modifica, mediante actualizarDatos (ya validados)
+    var direccion: String = direccion
+        private set
+    var preferencias: String = preferencias
+        private set
+
+    // Se modifica el mismo objeto: los pedidos del cliente muestran sus datos actualizados
+    // internal: solo el módulo :data (Registro) puede llamarlo
+    internal fun actualizarDatos(nombre: String, telefono: String, correo: String, direccion: String, preferencias: String) {
+        this.nombre = nombre
+        this.telefono = telefono
+        this.correo = correo
+        this.direccion = direccion
+        this.preferencias = preferencias
+    }
 
     override fun describir(): String = "Cliente: $nombre - $direccion"
 

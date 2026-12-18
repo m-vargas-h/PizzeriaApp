@@ -53,7 +53,8 @@ class Inventario(stockInicial: Map<String, Int>) {
     fun aceptarPedido(pedido: Pedido): Boolean {
         val requeridos = mutableMapOf<String, Int>()
         for (item in pedido.items) {
-            calcularNecesarios(item.producto.ingredientes, item.cantidad).forEach { (ingrediente, cantidad) ->
+            // Ingredientes según el tamaño de la pizza y sus extras
+            calcularNecesarios(item.ingredientesPorUnidad(), item.cantidad).forEach { (ingrediente, cantidad) ->
                 requeridos[ingrediente] = (requeridos[ingrediente] ?: 0) + cantidad
             }
         }

@@ -8,11 +8,12 @@ import cl.duoc.pizzeriaapp.service.Registro
 import java.time.LocalDate
 
 // Clientes con los que parte el día (se validan teléfono y correo al registrarlos)
+// Las preferencias de compra permiten un servicio personalizado
 fun registrarClientesIniciales(registro: Registro): List<Cliente> = listOf(
-    registro.registrarCliente("Juan Pérez", "+56 9 8765 4321", "juan@mail.com", "Av. Central 123"),
-    registro.registrarCliente("Ana Soto", "912345678", "ana.soto@mail.cl", "Los Aromos 456"),
+    registro.registrarCliente("Juan Pérez", "+56 9 8765 4321", "juan@mail.com", "Av. Central 123", "Masa delgada, paga con tarjeta"),
+    registro.registrarCliente("Ana Soto", "912345678", "ana.soto@mail.cl", "Los Aromos 456", "Sin champiñones"),
     registro.registrarCliente("Pedro Rojas", "87651234", "pedro@correo.cl", null),
-    registro.registrarCliente("Sofía Díaz", "12345", "sofia@mail", "Pasaje 7 #89")
+    registro.registrarCliente("Sofía Díaz", "12345", "sofia@mail", "Pasaje 7 #89", "Vegetariana")
 )
 
 // Pedidos precargados (el menú llega en el orden de crearMenu())

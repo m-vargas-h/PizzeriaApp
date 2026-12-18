@@ -25,7 +25,6 @@ import androidx.compose.ui.unit.dp
 import cl.duoc.pizzeriaapp.data.EstadoPizzeria
 import cl.duoc.pizzeriaapp.model.Cliente
 import cl.duoc.pizzeriaapp.model.Pedido
-import cl.duoc.pizzeriaapp.model.Producto
 import cl.duoc.pizzeriaapp.ui.components.progreso.BarraProgreso
 import cl.duoc.pizzeriaapp.ui.components.progreso.CargaPantallaCompleta
 import cl.duoc.pizzeriaapp.ui.navigation.Pantalla
@@ -34,6 +33,12 @@ import cl.duoc.pizzeriaapp.ui.viewmodel.ProductoConsulta
 import cl.duoc.pizzeriaapp.ui.viewmodel.ValidacionCliente
 import cl.duoc.pizzeriaapp.ui.viewmodel.ValidacionPedido
 import kotlinx.coroutines.flow.first
+import cl.duoc.pizzeriaapp.model.SolicitudPedido
+import cl.duoc.pizzeriaapp.model.TipoEntrega
+import cl.duoc.pizzeriaapp.ui.viewmodel.DatosCliente
+import cl.duoc.pizzeriaapp.ui.viewmodel.EntradaPedido
+import cl.duoc.pizzeriaapp.ui.viewmodel.ValidacionEntrega
+import java.time.LocalTime
 
 // Duración de las transiciones (milisegundos): la salida es más corta para que el cambio se sienta ágil
 private const val DURACION_FADE_IN = 500
@@ -54,13 +59,17 @@ fun PizzeriaScreen(
     modifier: Modifier = Modifier,
     cargando: Boolean = false,
     mensajeCarga: String? = null,
-    onRegistrarCliente: (nombre: String, telefono: String, correo: String, direccion: String) -> Unit = { _, _, _, _ -> },
-    onCrearPedido: (cliente: Cliente, producto: Producto, cantidad: Int, notas: String) -> Unit = { _, _, _, _ -> },
+    onGuardarCliente: (idCliente: Int?, datos: DatosCliente) -> Unit = { _, _ -> },
+    onEliminarCliente: (Cliente) -> Unit = {},
+    onCrearPedido: (SolicitudPedido) -> Unit = {},
     validarCliente: (nombre: String, telefono: String, correo: String) -> ValidacionCliente,
-    validarPedido: (cliente: Cliente?, producto: Producto?, cantidadTexto: String) -> ValidacionPedido,
+    validarPedido: (EntradaPedido) -> ValidacionPedido,
+    validarEntrega: (cliente: Cliente?, tipo: TipoEntrega, horaTexto: String) -> ValidacionEntrega,
     onNavegar: (Pantalla) -> Unit = {},
     onActualizarPedido: (Pedido) -> Unit = {},
     onCancelarPedido: (Pedido) -> Unit = {},
+    onActualizarEntrega: (pedido: Pedido, tipo: TipoEntrega, hora: LocalTime?, notas: String) -> Unit = { _, _, _, _ -> },
+    onEliminarPedido: (Pedido) -> Unit = {},
     onExportarPedidos: () -> Unit = {},
     onCompartirPedido: (Pedido) -> Unit = {},
     // Solo en ConfirmacionPedidoActivity: id que viene en el enlace externo
@@ -122,7 +131,8 @@ fun PizzeriaScreen(
                         Pantalla.CLIENTES -> ClientesScreen(
                             usuarios = estado.usuarios,
                             cargando = cargando,
-                            onRegistrarCliente = onRegistrarCliente,
+                            onGuardarCliente = onGuardarCliente,
+                            onEliminarCliente = onEliminarCliente,
                             validarCliente = validarCliente
                         )
                         Pantalla.PRODUCTOS -> ProductosScreen(productos = productos)
@@ -132,8 +142,11 @@ fun PizzeriaScreen(
                             cargando = cargando,
                             onCrearPedido = onCrearPedido,
                             validarPedido = validarPedido,
+                            validarEntrega = validarEntrega,
                             onActualizarPedido = onActualizarPedido,
                             onCancelarPedido = onCancelarPedido,
+                            onActualizarEntrega = onActualizarEntrega,
+                            onEliminarPedido = onEliminarPedido,
                             onExportarPedidos = onExportarPedidos,
                             onCompartirPedido = onCompartirPedido
                         )

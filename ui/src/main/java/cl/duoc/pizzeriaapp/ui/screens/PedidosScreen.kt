@@ -13,8 +13,9 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Delete
+import androidx.compose.material.icons.filled.Edit
 import androidx.compose.material.icons.filled.Share
-import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Card
@@ -24,7 +25,6 @@ import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -42,32 +42,44 @@ import cl.duoc.pizzeriaapp.model.Cliente
 import cl.duoc.pizzeriaapp.model.EstadoPedido
 import cl.duoc.pizzeriaapp.model.Pedido
 import cl.duoc.pizzeriaapp.model.PeriodoPromocion
-import cl.duoc.pizzeriaapp.model.Producto
+import cl.duoc.pizzeriaapp.model.SolicitudPedido
+import cl.duoc.pizzeriaapp.model.TipoEntrega
+import cl.duoc.pizzeriaapp.ui.components.comunes.DialogoConfirmacion
+import cl.duoc.pizzeriaapp.ui.components.formularios.FormularioEntrega
 import cl.duoc.pizzeriaapp.ui.components.formularios.FormularioPedido
 import cl.duoc.pizzeriaapp.ui.components.comunes.TituloSeccion
+import cl.duoc.pizzeriaapp.ui.viewmodel.EntradaPedido
+import cl.duoc.pizzeriaapp.ui.viewmodel.ValidacionEntrega
 import cl.duoc.pizzeriaapp.ui.viewmodel.ValidacionPedido
 import cl.duoc.pizzeriaapp.utils.formatearFecha
 import cl.duoc.pizzeriaapp.utils.formatearPesos
+import java.time.LocalTime
 
-// Gestión de pedidos: registro de pedidos nuevos, listado dinámico (LazyColumn) con acciones y totales del día
-// Los totales ya vienen calculados en EstadoPizzeria; crear, actualizar y cancelar se delega a RegistroViewModel
+// Gestión de pedidos (CRUD): registro de pedidos nuevos, listado dinámico (LazyColumn) con acciones y totales del día
+// Los totales ya vienen calculados en EstadoPizzeria; crear, avanzar, cancelar, editar la entrega y eliminar
+// se delega a RegistroViewModel
 @Composable
 fun PedidosScreen(
     estado: EstadoPizzeria,
     modifier: Modifier = Modifier,
     // Mientras hay una operación en curso, los botones se deshabilitan para evitar acciones duplicadas
     cargando: Boolean = false,
-    onCrearPedido: (cliente: Cliente, producto: Producto, cantidad: Int, notas: String) -> Unit,
-    validarPedido: (cliente: Cliente?, producto: Producto?, cantidadTexto: String) -> ValidacionPedido,
+    onCrearPedido: (SolicitudPedido) -> Unit,
+    validarPedido: (EntradaPedido) -> ValidacionPedido,
+    validarEntrega: (cliente: Cliente?, tipo: TipoEntrega, horaTexto: String) -> ValidacionEntrega,
     onActualizarPedido: (Pedido) -> Unit = {},
     onCancelarPedido: (Pedido) -> Unit = {},
+    onActualizarEntrega: (pedido: Pedido, tipo: TipoEntrega, hora: LocalTime?, notas: String) -> Unit = { _, _, _, _ -> },
+    onEliminarPedido: (Pedido) -> Unit = {},
     onExportarPedidos: () -> Unit = {},
     onCompartirPedido: (Pedido) -> Unit = {}
 ) {
     // rememberSaveable: el formulario abierto se mantiene al rotar la pantalla
     var mostrarFormularioPedido by rememberSaveable { mutableStateOf(false) }
-    // Pedido que espera confirmación de cancelación (null = sin diálogo)
+    // Pedido que espera confirmación de cancelación o eliminación, o que se está editando (null = sin diálogo)
     var pedidoACancelar by remember { mutableStateOf<Pedido?>(null) }
+    var pedidoAEliminar by remember { mutableStateOf<Pedido?>(null) }
+    var pedidoAEditar by remember { mutableStateOf<Pedido?>(null) }
 
     // testTag: las pruebas instrumentadas ubican la lista y cada tarjeta por su etiqueta
     LazyColumn(
@@ -107,9 +119,14 @@ fun PedidosScreen(
             TarjetaPedido(
                 pedido = pedido,
                 estadoPedido = pedido.estado,
+                nombreCliente = pedido.cliente.nombre,
+                entrega = pedido.descripcionEntrega(),
+                notas = pedido.notas,
                 accionesHabilitadas = !cargando,
                 onActualizar = { onActualizarPedido(pedido) },
                 onCancelar = { pedidoACancelar = pedido },
+                onEditar = { pedidoAEditar = pedido },
+                onEliminar = { pedidoAEliminar = pedido },
                 onCompartir = { onCompartirPedido(pedido) },
                 modifier = Modifier.animateItem()
             )
@@ -128,33 +145,50 @@ fun PedidosScreen(
     }
 
     pedidoACancelar?.let { pedido ->
-        AlertDialog(
-            onDismissRequest = { pedidoACancelar = null },
-            title = { Text("¿Cancelar el pedido #${pedido.idPedido}?") },
-            text = { Text("El pedido de ${pedido.cliente.nombre} quedará cancelado y no se podrá reactivar.") },
-            confirmButton = {
-                TextButton(onClick = {
-                    onCancelarPedido(pedido)
-                    pedidoACancelar = null
-                }) { Text("Cancelar pedido") }
-            },
-            dismissButton = {
-                TextButton(onClick = { pedidoACancelar = null }) { Text("Volver") }
-            }
+        DialogoConfirmacion(
+            titulo = "¿Cancelar el pedido #${pedido.idPedido}?",
+            texto = "El pedido de ${pedido.cliente.nombre} quedará cancelado y no se podrá reactivar.",
+            textoConfirmar = "Cancelar pedido",
+            onConfirmar = { onCancelarPedido(pedido) },
+            onCerrar = { pedidoACancelar = null }
+        )
+    }
+
+    pedidoAEliminar?.let { pedido ->
+        DialogoConfirmacion(
+            titulo = "¿Eliminar el pedido #${pedido.idPedido}?",
+            texto = "El pedido ${pedido.estado.descripcion.lowercase()} de ${pedido.cliente.nombre} se quitará del listado.",
+            textoConfirmar = "Eliminar pedido",
+            onConfirmar = { onEliminarPedido(pedido) },
+            onCerrar = { pedidoAEliminar = null }
+        )
+    }
+
+    pedidoAEditar?.let { pedido ->
+        FormularioEntrega(
+            pedido = pedido,
+            validar = validarEntrega,
+            onGuardar = { tipo, hora, notas -> onActualizarEntrega(pedido, tipo, hora, notas) },
+            onCerrar = { pedidoAEditar = null }
         )
     }
 }
 
 // Título: cliente · descripción breve: estado · botones para actualizar o cancelar
-// estadoPedido se recibe aparte: Pedido cambia por dentro (mismo objeto), y con strong skipping
+// estadoPedido, entrega y notas se reciben aparte: Pedido cambia por dentro (mismo objeto), y con strong skipping
 // Compose solo vuelve a dibujar la tarjeta si cambia alguno de sus parámetros
 @Composable
 private fun TarjetaPedido(
     pedido: Pedido,
     estadoPedido: EstadoPedido,
+    nombreCliente: String,
+    entrega: String,
+    notas: String?,
     accionesHabilitadas: Boolean,
     onActualizar: () -> Unit,
     onCancelar: () -> Unit,
+    onEditar: () -> Unit,
+    onEliminar: () -> Unit,
     onCompartir: () -> Unit,
     modifier: Modifier = Modifier
 ) {
@@ -167,21 +201,32 @@ private fun TarjetaPedido(
             // Título (cliente) y descripción breve (estado); compartir a la derecha
             Row(modifier = Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                 Column(modifier = Modifier.weight(1f)) {
-                    Text(text = "#${pedido.idPedido} - ${pedido.cliente.nombre}", fontWeight = FontWeight.Bold)
+                    Text(text = "#${pedido.idPedido} - $nombreCliente", fontWeight = FontWeight.Bold)
                     Text(
                         text = estadoPedido.descripcion,
                         color = colorEstado(estadoPedido),
                         fontWeight = FontWeight.Bold
                     )
                 }
+                // Editar la entrega (antes de salir a reparto) y eliminar (cancelados o rechazados)
+                if (pedido.puedeEditarseEntrega) {
+                    IconButton(onClick = onEditar, enabled = accionesHabilitadas) {
+                        Icon(imageVector = Icons.Filled.Edit, contentDescription = "Editar pedido #${pedido.idPedido}")
+                    }
+                }
+                if (pedido.puedeEliminarse) {
+                    IconButton(onClick = onEliminar, enabled = accionesHabilitadas) {
+                        Icon(imageVector = Icons.Filled.Delete, contentDescription = "Eliminar pedido #${pedido.idPedido}")
+                    }
+                }
                 IconButton(onClick = onCompartir) {
                     Icon(imageVector = Icons.Filled.Share, contentDescription = "Compartir pedido #${pedido.idPedido}")
                 }
             }
-            Text(
-                text = pedido.items.joinToString(", ") { "${it.cantidad}x ${it.producto.nombre}" },
-                style = MaterialTheme.typography.bodySmall
-            )
+            // Tipo de pizza, tamaño e ingredientes extra
+            Text(text = pedido.detalleProductos(), style = MaterialTheme.typography.bodySmall)
+            Text(text = "Entrega: $entrega", style = MaterialTheme.typography.bodySmall)
+            notas?.let { Text(text = "Notas: $it", style = MaterialTheme.typography.bodySmall) }
             Text(
                 text = "Fecha: ${formatearFecha(pedido.fecha)} | Repartidor: ${pedido.repartidor?.nombre ?: "Sin asignar"}",
                 style = MaterialTheme.typography.bodySmall

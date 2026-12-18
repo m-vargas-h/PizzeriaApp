@@ -1,10 +1,12 @@
 package cl.duoc.pizzeriaapp.service
 
 import cl.duoc.pizzeriaapp.model.RETIRO_EN_LOCAL
+import cl.duoc.pizzeriaapp.model.ResultadoOperacion
 import cl.duoc.pizzeriaapp.utils.CORREO_POR_DEFECTO
 import cl.duoc.pizzeriaapp.utils.TELEFONO_POR_DEFECTO
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertSame
+import org.junit.Assert.assertTrue
 import org.junit.Test
 
 // Registro de clientes: normalización y validación de datos
@@ -67,5 +69,47 @@ class RegistroTest {
         val nuevo = registro.registrarCliente("Pedro Rojas", "87651234", "pedro@correo.cl", null)
         assertEquals(original.id, repetido.id)
         assertEquals(2, nuevo.id)
+    }
+
+    // --- Actualización y eliminación (EFT) ---
+
+    @Test
+    fun `actualizar un cliente modifica el mismo registro con las validaciones del registro`() {
+        val registro = Registro()
+        val cliente = registro.registrarCliente("Ana Soto", "912345678", "ana@mail.cl", "Los Aromos 456")
+
+        val resultado = registro.actualizarCliente(cliente.id, "ana  maría soto", "987654321", "ana@mail.cl", "", "Sin cebolla")
+
+        assertEquals(ResultadoOperacion.EXITOSA, resultado)
+        // Mismo objeto: los pedidos que lo referencian ven los datos nuevos
+        assertEquals("Ana María Soto", cliente.nombre)
+        assertEquals("+56 9 87654321", cliente.telefono)
+        assertEquals(RETIRO_EN_LOCAL, cliente.direccion)
+        assertEquals("Sin cebolla", cliente.preferencias)
+    }
+
+    @Test
+    fun `no se puede actualizar con el nombre y correo de otro cliente`() {
+        val registro = Registro()
+        registro.registrarCliente("Ana Soto", "912345678", "ana@mail.cl", null)
+        val luis = registro.registrarCliente("Luis Mora", "987654321", "luis@mail.cl", null)
+
+        assertEquals(ResultadoOperacion.DUPLICADO, registro.actualizarCliente(luis.id, "Ana Soto", "", "ana@mail.cl", "", ""))
+        assertEquals("Luis Mora", luis.nombre)
+    }
+
+    @Test
+    fun `actualizar un id inexistente informa que no se encontro`() {
+        assertEquals(ResultadoOperacion.NO_ENCONTRADO, Registro().actualizarCliente(99, "X", "", "", "", ""))
+    }
+
+    @Test
+    fun `eliminar quita al cliente y no reutiliza su id`() {
+        val registro = Registro()
+        val ana = registro.registrarCliente("Ana Soto", "912345678", "ana@mail.cl", null)
+
+        assertTrue(registro.eliminarCliente(ana.id))
+        assertTrue(registro.obtenerClientes().isEmpty())
+        assertEquals(2, registro.registrarCliente("Luis Mora", "987654321", "luis@mail.cl", null).id)
     }
 }

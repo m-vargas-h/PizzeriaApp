@@ -84,7 +84,8 @@ fun ConfirmacionPedidoScreen(
                 ) {
                     FilaDetalle("Cliente", pedido.cliente.nombre)
                     FilaDetalle("Estado", estadoPedido.descripcion)
-                    FilaDetalle("Productos", pedido.items.joinToString(", ") { "${it.cantidad}x ${it.producto.nombre}" })
+                    FilaDetalle("Productos", pedido.detalleProductos())
+                    FilaDetalle("Entrega", pedido.descripcionEntrega())
                     FilaDetalle("Repartidor", pedido.repartidor?.nombre ?: "Sin asignar")
                     FilaDetalle("Fecha", formatearFecha(pedido.fecha))
                     FilaDetalle("Total", "${formatearPesos(pedido.total)} (IVA incluido)")
