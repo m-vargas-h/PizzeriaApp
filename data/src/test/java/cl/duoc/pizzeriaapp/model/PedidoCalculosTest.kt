@@ -98,4 +98,23 @@ class PedidoCalculosTest {
     fun `una cantidad fuera de rango lanza excepcion`() {
         ItemPedido(pepperoni, 0)
     }
+
+    // --- Calendario de promociones (Promo Navidad, EFT) ---
+
+    @Test
+    fun `promo navidad aplica 20 por ciento en diciembre`() {
+        val p = pedido(ItemPedido(pepperoni, 3), fecha = LocalDate.of(2026, 12, 20))
+        assertEquals(PeriodoPromocion.NAVIDAD, p.promocion)
+        assertEquals(26970L, p.subtotal)
+        assertEquals(5394L, p.descuentoPromocion)
+        assertEquals(21576L, p.total)
+    }
+
+    @Test
+    fun `cada fecha usa la promocion de su periodo`() {
+        assertEquals(PeriodoPromocion.NOVIEMBRE, PeriodoPromocion.vigente(LocalDate.of(2026, 11, 30)))
+        assertEquals(PeriodoPromocion.NAVIDAD, PeriodoPromocion.vigente(LocalDate.of(2026, 12, 1)))
+        assertEquals(null, PeriodoPromocion.vigente(LocalDate.of(2027, 1, 1)))
+        assertEquals(listOf(PeriodoPromocion.NOVIEMBRE, PeriodoPromocion.NAVIDAD), PeriodoPromocion.proximas(LocalDate.of(2026, 10, 1)))
+    }
 }

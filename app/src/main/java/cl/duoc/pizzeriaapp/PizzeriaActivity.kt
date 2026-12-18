@@ -14,6 +14,7 @@ import cl.duoc.pizzeriaapp.componentes.receivers.ConnectivityReceiver
 import cl.duoc.pizzeriaapp.componentes.services.EntregaService
 import cl.duoc.pizzeriaapp.componentes.providers.ExportadorPedidos
 import cl.duoc.pizzeriaapp.componentes.receivers.PedidoActualizadoReceiver
+import cl.duoc.pizzeriaapp.model.Rol
 import cl.duoc.pizzeriaapp.ui.navigation.Pantalla
 import cl.duoc.pizzeriaapp.ui.screens.PizzeriaRoute
 import cl.duoc.pizzeriaapp.ui.theme.PizzeriaAppTheme
@@ -59,10 +60,16 @@ abstract class PizzeriaActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
 
-        // Pantallas protegidas: sin sesión (por ejemplo, al abrir el enlace pizzeriaapp://pedido/{id}) se va al login
+        // Pantallas del personal: sin sesión (por ejemplo, al abrir el enlace pizzeriaapp://pedido/{id}) se va al login
+        // y un cliente va a su portal (por ejemplo, al tocar una notificación que abre Pedidos)
         // finish() en onCreate: el sistema no llama onStart/onStop, así que los receivers no se registran
-        if (container.authRepository.sesionActual() == null) {
+        val sesion = container.authRepository.sesionActual()
+        if (sesion == null) {
             irALogin()
+            return
+        }
+        if (sesion.rol != Rol.PERSONAL) {
+            irA(ClienteActivity::class.java)
             return
         }
 
@@ -134,11 +141,12 @@ abstract class PizzeriaActivity : ComponentActivity() {
         irALogin()
     }
 
+    private fun irALogin() = irA(LoginActivity::class.java)
+
     // NEW_TASK + CLEAR_TASK: se eliminan todas las Activities de la pila; con atrás no se vuelve a una pantalla protegida
-    private fun irALogin() {
+    private fun irA(destino: Class<out Activity>) {
         startActivity(
-            Intent(this, LoginActivity::class.java)
-                .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TASK)
+            Intent(this, destino).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TASK)
         )
         finish()
     }

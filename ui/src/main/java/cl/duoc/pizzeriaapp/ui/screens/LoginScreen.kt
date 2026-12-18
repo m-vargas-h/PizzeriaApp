@@ -144,7 +144,7 @@ fun LoginScreen(
 
 private val PasoAuth.subtitulo: String
     get() = when (this) {
-        PasoAuth.LOGIN -> "Acceso para personal autorizado"
+        PasoAuth.LOGIN -> "Acceso para el personal y clientes registrados"
         PasoAuth.SOLICITAR_CODIGO -> "Ingresa tu correo y te enviaremos un código de verificación"
         PasoAuth.RESTABLECER -> "Ingresa el código y tu nueva contraseña"
     }

@@ -102,7 +102,7 @@ class AuthRepositoryImpl(
     override fun cerrarSesion() = almacenSesion.borrar()
 
     // Todo corre fuera del hilo principal (el hash iterado toma unos milisegundos)
-    // La primera operación crea las cuentas iniciales si la tabla está vacía
+    // La primera operación crea las cuentas iniciales que falten
     private suspend fun <T> conUsuarios(operacion: suspend () -> T): T = withContext(dispatcher) {
         mutex.withLock {
             if (!usuariosVerificados) {
@@ -113,21 +113,32 @@ class AuthRepositoryImpl(
         }
     }
 
+    // Se revisa cuenta por cuenta (no solo si la tabla está vacía): así una instalación anterior,
+    // que solo tenía cuentas del personal, recibe también las cuentas de cliente
     private suspend fun crearUsuariosIniciales() {
-        if (dao.contar() > 0) return
-        USUARIOS_INICIALES.forEach { (nombre, correo, contrasena) ->
+        USUARIOS_INICIALES.filter { dao.buscarPorCorreo(it.correo) == null }.forEach { inicial ->
             val salt = SeguridadContrasena.generarSalt()
             dao.insertar(
                 UsuarioEntity(
-                    nombre = nombre,
-                    correo = correo,
-                    hashContrasena = SeguridadContrasena.hash(contrasena, salt),
+                    nombre = inicial.nombre,
+                    correo = inicial.correo,
+                    hashContrasena = SeguridadContrasena.hash(inicial.contrasena, salt),
                     salt = salt,
-                    rol = Rol.PERSONAL
+                    rol = inicial.rol,
+                    idCliente = inicial.idCliente
                 )
             )
         }
     }
+
+    // idCliente: enlaza la cuenta con el registro del cliente en la jornada (ids de los clientes precargados)
+    private data class UsuarioInicial(
+        val nombre: String,
+        val correo: String,
+        val contrasena: String,
+        val rol: Rol,
+        val idCliente: Int? = null
+    )
 
     private fun normalizar(correo: String) = correo.trim().lowercase()
 
@@ -140,10 +151,14 @@ class AuthRepositoryImpl(
         const val BLOQUEO_MS = 30_000L
         const val VIGENCIA_CODIGO_MIN = 10
 
-        // Cuentas de demostración del personal (documentadas en el README)
+        // Cuentas de demostración (documentadas en el README)
+        // Clientes: Juan (#1), Ana (#2) y Pedro (#3); Sofía no tiene cuenta porque su correo no es válido
         private val USUARIOS_INICIALES = listOf(
-            Triple("Administrador", "admin@pizzeria.cl", "Pizza2026"),
-            Triple("Camila Muñoz", "caja@pizzeria.cl", "Caja2026")
+            UsuarioInicial("Administrador", "admin@pizzeria.cl", "Pizza2026", Rol.PERSONAL),
+            UsuarioInicial("Camila Muñoz", "caja@pizzeria.cl", "Caja2026", Rol.PERSONAL),
+            UsuarioInicial("Juan Pérez", "juan@mail.com", "Cliente2026", Rol.CLIENTE, idCliente = 1),
+            UsuarioInicial("Ana Soto", "ana.soto@mail.cl", "Cliente2026", Rol.CLIENTE, idCliente = 2),
+            UsuarioInicial("Pedro Rojas", "pedro@correo.cl", "Cliente2026", Rol.CLIENTE, idCliente = 3)
         )
     }
 }

@@ -45,7 +45,6 @@ import cl.duoc.pizzeriaapp.model.Cliente
 import cl.duoc.pizzeriaapp.model.EstadoPedido
 import cl.duoc.pizzeriaapp.model.EventoActividad
 import cl.duoc.pizzeriaapp.model.Pedido
-import cl.duoc.pizzeriaapp.model.PeriodoPromocion
 import cl.duoc.pizzeriaapp.model.SolicitudPedido
 import cl.duoc.pizzeriaapp.model.TipoEntrega
 import cl.duoc.pizzeriaapp.ui.components.comunes.BarraBusqueda
@@ -282,9 +281,10 @@ private fun TarjetaPedido(
                     style = MaterialTheme.typography.bodySmall
                 )
             }
-            if (pedido.descuentoPromocion > 0) {
+            // Promoción vigente en la fecha del pedido (Promo Noviembre, Promo Navidad...)
+            pedido.promocion?.let { promocion ->
                 Text(
-                    text = "${PeriodoPromocion.NOMBRE} (${PeriodoPromocion.PORCENTAJE_DESCUENTO}%): -${formatearPesos(pedido.descuentoPromocion)}",
+                    text = "${promocion.nombre} (${promocion.porcentaje}%): -${formatearPesos(pedido.descuentoPromocion)}",
                     style = MaterialTheme.typography.bodySmall
                 )
             }

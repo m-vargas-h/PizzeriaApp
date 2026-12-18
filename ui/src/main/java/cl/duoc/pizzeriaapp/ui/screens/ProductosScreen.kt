@@ -14,6 +14,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
+import java.time.LocalDate
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
@@ -48,6 +49,8 @@ fun ProductosScreen(
     // remember: se agrupa de nuevo solo cuando cambian el catálogo o el filtro
     val visibles = remember(productos, filtro) { filtrarProductos(productos, filtro) }
     val grupos = remember(visibles) { agruparPorCategoria(visibles) }
+    // Promoción vigente hoy: su nombre se muestra en los productos que participan
+    val promocionHoy = remember { PeriodoPromocion.vigente(LocalDate.now()) }
 
     LazyColumn(
         modifier = modifier.fillMaxSize(),
@@ -69,7 +72,7 @@ fun ProductosScreen(
                 EncabezadoCategoria(categoria, productosCategoria.size, Modifier.animateItem())
             }
             items(productosCategoria, key = { "producto_${it.producto.nombre}" }) { item ->
-                TarjetaProducto(item.producto, item.aplicaPromocion, Modifier.animateItem())
+                TarjetaProducto(item.producto, item.aplicaPromocion, promocionHoy?.let { "${it.nombre} (-${it.porcentaje}%)" }, Modifier.animateItem())
             }
         }
     }
@@ -97,7 +100,7 @@ private fun ControlesProductos(
             onTodos = { onCambiar(filtro.copy(categorias = emptySet())) }
         )
         ChipFiltro(
-            texto = "Solo ${PeriodoPromocion.NOMBRE}",
+            texto = "Solo en promoción",
             seleccionado = filtro.soloPromocion,
             onClick = { onCambiar(filtro.copy(soloPromocion = !filtro.soloPromocion)) }
         )
@@ -124,7 +127,7 @@ private fun EncabezadoCategoria(categoria: CategoriaProducto, cantidad: Int, mod
 }
 
 @Composable
-private fun TarjetaProducto(producto: Producto, aplicaPromocion: Boolean, modifier: Modifier = Modifier) {
+private fun TarjetaProducto(producto: Producto, aplicaPromocion: Boolean, promocion: String?, modifier: Modifier = Modifier) {
     Card(modifier = modifier.fillMaxWidth()) {
         Column(modifier = Modifier.padding(12.dp)) {
             Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
@@ -141,7 +144,7 @@ private fun TarjetaProducto(producto: Producto, aplicaPromocion: Boolean, modifi
             // aplicaPromocion viene resuelto desde ConsultaViewModel (@Promocionable)
             if (aplicaPromocion) {
                 Text(
-                    text = "★ Aplica ${PeriodoPromocion.NOMBRE}",
+                    text = promocion?.let { "★ Aplica $it" } ?: "★ Participa en promociones",
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.primary
                 )

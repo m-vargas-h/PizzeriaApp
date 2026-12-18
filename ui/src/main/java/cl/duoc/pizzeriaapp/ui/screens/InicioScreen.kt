@@ -19,7 +19,6 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Card
-import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -30,13 +29,12 @@ import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import cl.duoc.pizzeriaapp.data.EstadoPizzeria
-import cl.duoc.pizzeriaapp.model.PeriodoPromocion
 import cl.duoc.pizzeriaapp.ui.R
 import cl.duoc.pizzeriaapp.ui.components.comunes.Greeting
+import cl.duoc.pizzeriaapp.ui.components.tarjetas.BannerPromocion
 import cl.duoc.pizzeriaapp.ui.components.tarjetas.LineaTiempo
 import cl.duoc.pizzeriaapp.ui.components.tarjetas.ResumenCard
 import cl.duoc.pizzeriaapp.ui.navigation.Pantalla
-import cl.duoc.pizzeriaapp.utils.formatearFecha
 
 // Desde este ancho (teléfono en horizontal o tablet) Inicio se muestra en dos columnas
 private val ANCHO_DOS_COLUMNAS = 600.dp
@@ -167,18 +165,3 @@ private fun ActividadReciente(estado: EstadoPizzeria) {
     }
 }
 
-// Periodo de promoción vigente (range de fechas de PeriodoPromocion)
-@Composable
-private fun BannerPromocion() {
-    Card(
-        modifier = Modifier.fillMaxWidth(),
-        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.primaryContainer)
-    ) {
-        Text(
-            text = "${PeriodoPromocion.NOMBRE}: ${PeriodoPromocion.PORCENTAJE_DESCUENTO}% de descuento en productos " +
-                    "promocionables del ${formatearFecha(PeriodoPromocion.INICIO)} al ${formatearFecha(PeriodoPromocion.FIN)}",
-            style = MaterialTheme.typography.bodyMedium,
-            modifier = Modifier.padding(12.dp)
-        )
-    }
-}

@@ -94,15 +94,14 @@ object EvaluadorAlertas {
         return alertas
     }
 
-    // Promoción del día para los clientes: una vez por día mientras la promoción esté vigente
+    // Promoción del día para los clientes: una vez por día mientras haya una promoción vigente
     private fun alertaPromocion(ahora: LocalDateTime): Alerta? {
         val hoy = ahora.toLocalDate()
-        if (!PeriodoPromocion.estaVigente(hoy)) return null
+        val promocion = PeriodoPromocion.vigente(hoy) ?: return null
         return Alerta(
-            TipoAlerta.PROMOCION_VIGENTE, "promo_$hoy",
-            "${PeriodoPromocion.NOMBRE}: ${PeriodoPromocion.PORCENTAJE_DESCUENTO}% de descuento",
-            "Pizzas y combos con ${PeriodoPromocion.PORCENTAJE_DESCUENTO}% de descuento hasta el " +
-                "${formatearFecha(PeriodoPromocion.FIN)}. ¡Haz tu pedido!"
+            TipoAlerta.PROMOCION_VIGENTE, "promo_${promocion.nombre}_$hoy",
+            "${promocion.nombre}: ${promocion.porcentaje}% de descuento",
+            "Pizzas y combos con ${promocion.porcentaje}% de descuento hasta el ${formatearFecha(promocion.fin)}. ¡Haz tu pedido!"
         )
     }
 

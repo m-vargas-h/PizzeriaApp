@@ -24,6 +24,11 @@ object PizzeriaViewModelFactory {
         initializer { ConsultaViewModel(productoRepository) }
     }
 
+    // Factory del portal del cliente: recibe el id del cliente de la sesión
+    fun crearPortal(resumenRepository: ResumenRepository, idCliente: Int): ViewModelProvider.Factory = viewModelFactory {
+        initializer { PortalClienteViewModel(resumenRepository, idCliente) }
+    }
+
     // Factory de la pantalla de acceso (LoginActivity no usa los repositorios de la jornada)
     fun crearAuth(authRepository: AuthRepository): ViewModelProvider.Factory = viewModelFactory {
         initializer { AuthViewModel(authRepository) }

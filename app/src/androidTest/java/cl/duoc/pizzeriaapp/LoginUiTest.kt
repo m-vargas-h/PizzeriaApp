@@ -68,4 +68,14 @@ class LoginUiTest {
             composeRule.esperarTexto("Código de 6 dígitos")
         }
     }
+
+    @Test
+    fun unClienteIniciaSesionYEntraASuPortal() {
+        ActivityScenario.launch(LoginActivity::class.java).use {
+            composeRule.onNodeWithText("Correo").performTextInput("ana.soto@mail.cl")
+            composeRule.onNodeWithText("Contraseña").performTextInput("Cliente2026")
+            composeRule.onNodeWithText("Iniciar sesión").performClick()
+            composeRule.esperarTexto("Hola, Ana Soto")
+        }
+    }
 }

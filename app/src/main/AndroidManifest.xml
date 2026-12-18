@@ -45,6 +45,13 @@
             </intent-filter>
         </activity>
 
+        <!-- Portal del cliente: se abre después de iniciar sesión con una cuenta de cliente -->
+        <activity
+            android:name=".ClienteActivity"
+            android:exported="false"
+            android:label="@string/titulo_portal_cliente"
+            android:theme="@style/Theme.PizzeriaApp" />
+
         <!-- Pantalla principal: se abre solo después de iniciar sesión -->
         <activity
             android:name=".MainActivity"

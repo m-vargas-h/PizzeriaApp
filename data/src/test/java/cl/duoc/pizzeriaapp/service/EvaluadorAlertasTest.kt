@@ -18,7 +18,7 @@ import java.time.LocalTime
 // Condiciones predefinidas de las notificaciones automáticas
 class EvaluadorAlertasTest {
 
-    private val hoy = LocalDate.of(2026, 12, 18)                    // fuera de la Promo Noviembre
+    private val hoy = LocalDate.of(2026, 10, 20)                    // sin promoción vigente
     private val ahora = hoy.atTime(20, 0)
     private val pepperoni = crearMenu().first { it.nombre == "Pepperoni" }
     private val ana = Cliente("Ana Soto", "+56 9 12345678", "ana@mail.cl", "Los Aromos 456", id = 1)
@@ -84,6 +84,12 @@ class EvaluadorAlertasTest {
         assertTrue(TipoAlerta.PROMOCION_VIGENTE !in tipos(estado(emptyList())))
         val enNoviembre = LocalDate.of(2026, 11, 10).atTime(12, 0)
         assertEquals(listOf(TipoAlerta.PROMOCION_VIGENTE), tipos(estado(emptyList()), enNoviembre))
+    }
+
+    @Test
+    fun `en diciembre se avisa la promo navidad`() {
+        val alertas = EvaluadorAlertas.evaluar(estado(emptyList()), LocalDate.of(2026, 12, 18).atTime(12, 0))
+        assertEquals("Promo Navidad: 20% de descuento", alertas.single().titulo)
     }
 
     @Test

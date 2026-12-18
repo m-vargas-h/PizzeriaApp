@@ -17,7 +17,7 @@ import cl.duoc.pizzeriaapp.ui.theme.PizzeriaAppTheme
 import cl.duoc.pizzeriaapp.ui.viewmodel.AuthViewModel
 import cl.duoc.pizzeriaapp.ui.viewmodel.PizzeriaViewModelFactory
 
-// Punto de entrada (LAUNCHER): solo el personal autorizado pasa a las demás Activities
+// Punto de entrada (LAUNCHER): el personal entra a la gestión y los clientes a su portal
 class LoginActivity : ComponentActivity() {
 
     private val container by lazy { (application as PizzeriaApplication).container }
@@ -54,12 +54,11 @@ class LoginActivity : ComponentActivity() {
         }
     }
 
-    // finish(): con atrás desde Inicio no se vuelve al login
+    // finish(): con atrás desde la pantalla principal no se vuelve al login
     private fun abrirSegunRol(sesion: Sesion) {
         val destino = when (sesion.rol) {
             Rol.PERSONAL -> MainActivity::class.java
-            // Avance 3: las cuentas de cliente abrirán su propio portal
-            Rol.CLIENTE -> MainActivity::class.java
+            Rol.CLIENTE -> ClienteActivity::class.java
         }
         startActivity(Intent(this, destino))
         finish()

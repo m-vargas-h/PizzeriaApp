@@ -100,9 +100,12 @@ class Pedido(
     fun productosPromocionables(): List<Producto> =
         items.map { it.producto }.filter { esPromocionable(it) }.distinct()
 
-    // Range: aplica si la fecha está en el periodo y el pedido tiene al menos un producto promocionable
-    fun aplicaPromocion(): Boolean =
-        PeriodoPromocion.estaVigente(fecha) && productosPromocionables().isNotEmpty()
+    // Range: la promoción vigente en la fecha del pedido, si tiene al menos un producto promocionable
+    // Se calcula al crear el pedido (items y fecha no cambian)
+    val promocion: Promocion? =
+        PeriodoPromocion.vigente(fecha)?.takeIf { productosPromocionables().isNotEmpty() }
+
+    fun aplicaPromocion(): Boolean = promocion != null
 
     // Montos en pesos enteros (Long). items y fecha no cambian, así que se calculan una sola vez
     // al crear el pedido y se reutilizan en descuentos, IVA, total y resúmenes
@@ -112,9 +115,9 @@ class Pedido(
     val descuento: Long =
         if (cantidadPizzas() > MINIMO_PIZZAS_DESCUENTO) aplicarPorcentaje(subtotal, PORCENTAJE_DESCUENTO) else 0L
 
-    // Promoción sobre el total después del descuento por cantidad
+    // Promoción sobre el total después del descuento por cantidad (el porcentaje depende de la promoción)
     val descuentoPromocion: Long =
-        if (aplicaPromocion()) aplicarPorcentaje(subtotal - descuento, PeriodoPromocion.PORCENTAJE_DESCUENTO) else 0L
+        promocion?.let { aplicarPorcentaje(subtotal - descuento, it.porcentaje) } ?: 0L
 
     // Total final (IVA incluido)
     val total: Long = subtotal - descuento - descuentoPromocion
