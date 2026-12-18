@@ -18,7 +18,8 @@ android {
         versionCode = 1
         versionName = "1.0"
 
-        testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
+        // Runner propio: deja una sesión iniciada antes de las pruebas instrumentadas (pantallas protegidas por login)
+        testInstrumentationRunner = "cl.duoc.pizzeriaapp.PizzeriaTestRunner"
     }
 
     buildTypes {
