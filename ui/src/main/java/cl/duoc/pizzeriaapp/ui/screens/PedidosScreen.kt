@@ -44,11 +44,21 @@ import cl.duoc.pizzeriaapp.model.Pedido
 import cl.duoc.pizzeriaapp.model.PeriodoPromocion
 import cl.duoc.pizzeriaapp.model.SolicitudPedido
 import cl.duoc.pizzeriaapp.model.TipoEntrega
+import cl.duoc.pizzeriaapp.ui.components.comunes.BarraBusqueda
 import cl.duoc.pizzeriaapp.ui.components.comunes.DialogoConfirmacion
+import cl.duoc.pizzeriaapp.ui.components.comunes.FilaChipsFiltro
+import cl.duoc.pizzeriaapp.ui.components.comunes.ResumenFiltro
+import cl.duoc.pizzeriaapp.ui.components.comunes.Selector
+import cl.duoc.pizzeriaapp.ui.components.comunes.SinResultados
 import cl.duoc.pizzeriaapp.ui.components.formularios.FormularioEntrega
 import cl.duoc.pizzeriaapp.ui.components.formularios.FormularioPedido
 import cl.duoc.pizzeriaapp.ui.components.comunes.TituloSeccion
+import cl.duoc.pizzeriaapp.ui.viewmodel.ESTADOS_FILTRABLES
 import cl.duoc.pizzeriaapp.ui.viewmodel.EntradaPedido
+import cl.duoc.pizzeriaapp.ui.viewmodel.FiltroPedidos
+import cl.duoc.pizzeriaapp.ui.viewmodel.OrdenPedidos
+import cl.duoc.pizzeriaapp.ui.viewmodel.alternar
+import cl.duoc.pizzeriaapp.ui.viewmodel.filtrarPedidos
 import cl.duoc.pizzeriaapp.ui.viewmodel.ValidacionEntrega
 import cl.duoc.pizzeriaapp.ui.viewmodel.ValidacionPedido
 import cl.duoc.pizzeriaapp.utils.formatearFecha
@@ -72,8 +82,14 @@ fun PedidosScreen(
     onActualizarEntrega: (pedido: Pedido, tipo: TipoEntrega, hora: LocalTime?, notas: String) -> Unit = { _, _, _, _ -> },
     onEliminarPedido: (Pedido) -> Unit = {},
     onExportarPedidos: () -> Unit = {},
-    onCompartirPedido: (Pedido) -> Unit = {}
+    onCompartirPedido: (Pedido) -> Unit = {},
+    // Búsqueda, filtros y orden (el filtro vive en MainViewModel)
+    filtro: FiltroPedidos = FiltroPedidos(),
+    onCambiarFiltro: (FiltroPedidos) -> Unit = {}
 ) {
+    // remember: el filtrado se recalcula solo cuando cambia la jornada o el filtro, no en cada recomposición
+    val visibles = remember(estado, filtro) { filtrarPedidos(estado.pedidos, filtro) }
+
     // rememberSaveable: el formulario abierto se mantiene al rotar la pantalla
     var mostrarFormularioPedido by rememberSaveable { mutableStateOf(false) }
     // Pedido que espera confirmación de cancelación o eliminación, o que se está editando (null = sin diálogo)
@@ -114,8 +130,25 @@ fun PedidosScreen(
             }
         }
         item { TituloSeccion("Pedidos del día") }
-        // key + animateItem: un pedido nuevo aparece con fade in en la lista en vez de surgir de golpe
-        items(estado.pedidos, key = { it.idPedido }) { pedido ->
+        item {
+            ControlesPedidos(
+                filtro = filtro,
+                onCambiar = onCambiarFiltro,
+                mostrados = visibles.size,
+                total = estado.pedidos.size
+            )
+        }
+        if (visibles.isEmpty()) {
+            item {
+                SinResultados(
+                    texto = "Ningún pedido coincide con la búsqueda",
+                    onLimpiar = { onCambiarFiltro(filtro.limpio()) }
+                )
+            }
+        }
+        // key + animateItem: un pedido nuevo aparece con fade in y, al filtrar u ordenar,
+        // las tarjetas se desplazan a su nueva posición en vez de saltar
+        items(visibles, key = { it.idPedido }) { pedido ->
             TarjetaPedido(
                 pedido = pedido,
                 estadoPedido = pedido.estado,
@@ -266,6 +299,53 @@ private fun TarjetaPedido(
                 }
             }
         }
+    }
+}
+
+// Búsqueda (n° de pedido, cliente o producto), filtros por estado y tipo de entrega, y orden
+@Composable
+private fun ControlesPedidos(
+    filtro: FiltroPedidos,
+    onCambiar: (FiltroPedidos) -> Unit,
+    mostrados: Int,
+    total: Int
+) {
+    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        BarraBusqueda(
+            texto = filtro.texto,
+            onCambiar = { onCambiar(filtro.copy(texto = it)) },
+            etiqueta = "Buscar pedidos",
+            ayuda = "N° de pedido, cliente o producto"
+        )
+        Text(text = "Estado", style = MaterialTheme.typography.labelMedium)
+        FilaChipsFiltro(
+            opciones = ESTADOS_FILTRABLES,
+            seleccionados = filtro.estados,
+            texto = { it.descripcion },
+            onAlternar = { onCambiar(filtro.copy(estados = filtro.estados.alternar(it))) },
+            onTodos = { onCambiar(filtro.copy(estados = emptySet())) }
+        )
+        Text(text = "Entrega", style = MaterialTheme.typography.labelMedium)
+        FilaChipsFiltro(
+            opciones = TipoEntrega.entries,
+            seleccionados = filtro.entregas,
+            texto = { it.descripcion },
+            onAlternar = { onCambiar(filtro.copy(entregas = filtro.entregas.alternar(it))) },
+            onTodos = { onCambiar(filtro.copy(entregas = emptySet())) }
+        )
+        Selector(
+            etiqueta = "Ordenar por",
+            seleccionado = filtro.orden,
+            opciones = OrdenPedidos.entries,
+            texto = { it.descripcion },
+            onSeleccionar = { onCambiar(filtro.copy(orden = it)) }
+        )
+        ResumenFiltro(
+            mostrados = mostrados,
+            total = total,
+            filtroActivo = filtro.activo,
+            onLimpiar = { onCambiar(filtro.limpio()) }
+        )
     }
 }
 

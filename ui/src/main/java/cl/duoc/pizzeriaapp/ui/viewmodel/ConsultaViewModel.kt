@@ -21,6 +21,14 @@ class ConsultaViewModel(
     private val _productos = MutableStateFlow<List<ProductoConsulta>>(emptyList())
     val productos: StateFlow<List<ProductoConsulta>> = _productos.asStateFlow()
 
+    // Búsqueda, categorías y orden del catálogo (se conserva al rotar; la vista aplica filtrarProductos)
+    private val _filtro = MutableStateFlow(FiltroProductos())
+    val filtro: StateFlow<FiltroProductos> = _filtro.asStateFlow()
+
+    fun cambiarFiltro(filtro: FiltroProductos) {
+        _filtro.value = filtro
+    }
+
     // Se llama al entrar a Productos; si ya hay una consulta en curso no se repite
     fun cargarCatalogo() {
         ejecutar(MENSAJE_CATALOGO, ERROR_CATALOGO) {

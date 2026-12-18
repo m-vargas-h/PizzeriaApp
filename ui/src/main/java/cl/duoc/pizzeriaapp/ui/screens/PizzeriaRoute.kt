@@ -48,6 +48,10 @@ fun PizzeriaRoute(
     // estado viene del StateFlow de la jornada: registrar, actualizar o entregar un pedido lo refresca solo
     val estado by mainViewModel.estado.collectAsState()
     val productos by consultaViewModel.productos.collectAsState()
+    // Filtros de los listados: se guardan en los ViewModels, así se conservan al rotar
+    val filtroPedidos by mainViewModel.filtroPedidos.collectAsState()
+    val filtroUsuarios by mainViewModel.filtroUsuarios.collectAsState()
+    val filtroProductos by consultaViewModel.filtro.collectAsState()
     val mensaje by registroViewModel.mensaje.collectAsState()
     val pedidoEnCamino by registroViewModel.pedidoEnCamino.collectAsState()
     // Errores de la carga del resumen o del catálogo y avisos de MainViewModel (los publica BaseViewModel)
@@ -139,7 +143,13 @@ fun PizzeriaRoute(
             onEliminarPedido = registroViewModel::eliminarPedido,
             onExportarPedidos = onExportarPedidos,
             onCompartirPedido = onCompartirPedido,
-            idPedidoSeleccionado = idPedidoSeleccionado
+            idPedidoSeleccionado = idPedidoSeleccionado,
+            filtroPedidos = filtroPedidos,
+            onCambiarFiltroPedidos = mainViewModel::cambiarFiltroPedidos,
+            filtroUsuarios = filtroUsuarios,
+            onCambiarFiltroUsuarios = mainViewModel::cambiarFiltroUsuarios,
+            filtroProductos = filtroProductos,
+            onCambiarFiltroProductos = consultaViewModel::cambiarFiltro
         )
     }
 }

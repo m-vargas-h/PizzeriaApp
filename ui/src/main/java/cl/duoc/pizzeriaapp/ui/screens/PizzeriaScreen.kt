@@ -37,6 +37,9 @@ import cl.duoc.pizzeriaapp.model.SolicitudPedido
 import cl.duoc.pizzeriaapp.model.TipoEntrega
 import cl.duoc.pizzeriaapp.ui.viewmodel.DatosCliente
 import cl.duoc.pizzeriaapp.ui.viewmodel.EntradaPedido
+import cl.duoc.pizzeriaapp.ui.viewmodel.FiltroPedidos
+import cl.duoc.pizzeriaapp.ui.viewmodel.FiltroProductos
+import cl.duoc.pizzeriaapp.ui.viewmodel.FiltroUsuarios
 import cl.duoc.pizzeriaapp.ui.viewmodel.ValidacionEntrega
 import java.time.LocalTime
 
@@ -73,7 +76,14 @@ fun PizzeriaScreen(
     onExportarPedidos: () -> Unit = {},
     onCompartirPedido: (Pedido) -> Unit = {},
     // Solo en ConfirmacionPedidoActivity: id que viene en el enlace externo
-    idPedidoSeleccionado: Long? = null
+    idPedidoSeleccionado: Long? = null,
+    // Búsqueda, filtros y orden de cada listado (viven en MainViewModel y ConsultaViewModel)
+    filtroPedidos: FiltroPedidos = FiltroPedidos(),
+    onCambiarFiltroPedidos: (FiltroPedidos) -> Unit = {},
+    filtroUsuarios: FiltroUsuarios = FiltroUsuarios(),
+    onCambiarFiltroUsuarios: (FiltroUsuarios) -> Unit = {},
+    filtroProductos: FiltroProductos = FiltroProductos(),
+    onCambiarFiltroProductos: (FiltroProductos) -> Unit = {}
 ) {
     // Carga inicial: todavía no hay datos, el indicador circular ocupa toda la pantalla
     if (estado == null) {
@@ -133,9 +143,15 @@ fun PizzeriaScreen(
                             cargando = cargando,
                             onGuardarCliente = onGuardarCliente,
                             onEliminarCliente = onEliminarCliente,
-                            validarCliente = validarCliente
+                            validarCliente = validarCliente,
+                            filtro = filtroUsuarios,
+                            onCambiarFiltro = onCambiarFiltroUsuarios
                         )
-                        Pantalla.PRODUCTOS -> ProductosScreen(productos = productos)
+                        Pantalla.PRODUCTOS -> ProductosScreen(
+                            productos = productos,
+                            filtro = filtroProductos,
+                            onCambiarFiltro = onCambiarFiltroProductos
+                        )
                         Pantalla.REPARTIDORES -> RepartidoresScreen(estado = estado)
                         Pantalla.PEDIDOS -> PedidosScreen(
                             estado = estado,
@@ -148,7 +164,9 @@ fun PizzeriaScreen(
                             onActualizarEntrega = onActualizarEntrega,
                             onEliminarPedido = onEliminarPedido,
                             onExportarPedidos = onExportarPedidos,
-                            onCompartirPedido = onCompartirPedido
+                            onCompartirPedido = onCompartirPedido,
+                            filtro = filtroPedidos,
+                            onCambiarFiltro = onCambiarFiltroPedidos
                         )
                         Pantalla.CONFIRMACION -> {
                             val pedido = idPedidoSeleccionado?.let { estado.buscarPedido(it) }

@@ -2,7 +2,9 @@ package cl.duoc.pizzeriaapp.ui.viewmodel
 
 import cl.duoc.pizzeriaapp.data.EstadoPizzeria
 import cl.duoc.pizzeriaapp.data.repository.ResumenRepository
+import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
 
 // ViewModel de la pantalla de inicio: carga inicial y resumen de la jornada (totales, último cliente)
 // El mismo estado alimenta las listas de Clientes, Pedidos y Repartidores
@@ -14,6 +16,22 @@ class MainViewModel(
     // StateFlow del repositorio: cuando RegistroViewModel o EntregaService cambian la jornada,
     // el estado nuevo llega aquí solo (ya no hace falta pedir un refresco después de cada operación)
     val estado: StateFlow<EstadoPizzeria?> = resumenRepository.estado
+
+    // Búsqueda, filtros y orden de los listados de Pedidos y Clientes
+    // En el ViewModel: se conservan al rotar la pantalla (la vista aplica filtrarPedidos / filtrarUsuarios)
+    private val _filtroPedidos = MutableStateFlow(FiltroPedidos())
+    val filtroPedidos: StateFlow<FiltroPedidos> = _filtroPedidos.asStateFlow()
+
+    private val _filtroUsuarios = MutableStateFlow(FiltroUsuarios())
+    val filtroUsuarios: StateFlow<FiltroUsuarios> = _filtroUsuarios.asStateFlow()
+
+    fun cambiarFiltroPedidos(filtro: FiltroPedidos) {
+        _filtroPedidos.value = filtro
+    }
+
+    fun cambiarFiltroUsuarios(filtro: FiltroUsuarios) {
+        _filtroUsuarios.value = filtro
+    }
 
     init {
         ejecutar(MENSAJE_CARGA_INICIAL, ERROR_CARGA) {
