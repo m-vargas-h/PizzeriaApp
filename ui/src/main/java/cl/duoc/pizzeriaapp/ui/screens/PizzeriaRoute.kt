@@ -8,7 +8,7 @@ import androidx.compose.material3.SnackbarHostState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.livedata.observeAsState
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
@@ -20,7 +20,7 @@ import cl.duoc.pizzeriaapp.ui.viewmodel.ConsultaViewModel
 import cl.duoc.pizzeriaapp.ui.viewmodel.MainViewModel
 import cl.duoc.pizzeriaapp.ui.viewmodel.RegistroViewModel
 
-// Conexión entre los ViewModels y la interfaz de una Activity: observa sus LiveData, muestra el Snackbar
+// Conexión entre los ViewModels y la interfaz de una Activity: observa sus StateFlow, muestra el Snackbar
 // y arma el Scaffold con la barra superior
 // pantalla: la que muestra esta Activity · onNavegar: la Activity abre otra con un intent explícito
 // onVolver: null en la Activity principal; en las secundarias cierra la Activity (finish)
@@ -44,22 +44,23 @@ fun PizzeriaRoute(
     // La Activity borra la sesión y vuelve a LoginActivity
     onCerrarSesion: (() -> Unit)? = null
 ) {
-    // observeAsState: cada vez que un LiveData publica un valor nuevo, la pantalla se recompone
-    val estado by mainViewModel.estado.observeAsState()
-    val productos by consultaViewModel.productos.observeAsState(emptyList())
-    val mensaje by registroViewModel.mensaje.observeAsState()
-    val pedidoEnCamino by registroViewModel.pedidoEnCamino.observeAsState()
-    // Errores de la carga del resumen o del catálogo (los publica BaseViewModel.ejecutar)
-    val errorMain by mainViewModel.mensaje.observeAsState()
-    val errorConsulta by consultaViewModel.mensaje.observeAsState()
+    // collectAsState: cada vez que un StateFlow publica un valor nuevo, la pantalla se recompone
+    // estado viene del StateFlow de la jornada: registrar, actualizar o entregar un pedido lo refresca solo
+    val estado by mainViewModel.estado.collectAsState()
+    val productos by consultaViewModel.productos.collectAsState()
+    val mensaje by registroViewModel.mensaje.collectAsState()
+    val pedidoEnCamino by registroViewModel.pedidoEnCamino.collectAsState()
+    // Errores de la carga del resumen o del catálogo y avisos de MainViewModel (los publica BaseViewModel)
+    val errorMain by mainViewModel.mensaje.collectAsState()
+    val errorConsulta by consultaViewModel.mensaje.collectAsState()
 
     // Notificación de progreso: se muestra si cualquiera de los ViewModels está esperando al módulo :data
-    val cargandoMain by mainViewModel.cargando.observeAsState(false)
-    val cargandoRegistro by registroViewModel.cargando.observeAsState(false)
-    val cargandoConsulta by consultaViewModel.cargando.observeAsState(false)
-    val mensajeMain by mainViewModel.mensajeCarga.observeAsState()
-    val mensajeRegistro by registroViewModel.mensajeCarga.observeAsState()
-    val mensajeConsulta by consultaViewModel.mensajeCarga.observeAsState()
+    val cargandoMain by mainViewModel.cargando.collectAsState()
+    val cargandoRegistro by registroViewModel.cargando.collectAsState()
+    val cargandoConsulta by consultaViewModel.cargando.collectAsState()
+    val mensajeMain by mainViewModel.mensajeCarga.collectAsState()
+    val mensajeRegistro by registroViewModel.mensajeCarga.collectAsState()
+    val mensajeConsulta by consultaViewModel.mensajeCarga.collectAsState()
 
     val cargando = cargandoMain || cargandoRegistro || cargandoConsulta
     val mensajeActivo = when {
@@ -74,10 +75,9 @@ fun PizzeriaRoute(
 
     val snackbarHostState = remember { SnackbarHostState() }
 
-    // Resultado de un registro: se refresca el resumen y se muestra el mensaje
+    // Resultado de un registro: solo se muestra el mensaje (los datos ya llegaron por el StateFlow)
     LaunchedEffect(mensaje) {
         mensaje?.let {
-            mainViewModel.actualizarEstado()
             snackbarHostState.showSnackbar(it)
             registroViewModel.mensajeMostrado()
         }
@@ -91,7 +91,7 @@ fun PizzeriaRoute(
         }
     }
 
-    // Mensajes de MainViewModel (errores y sincronización por Wi-Fi) y errores de ConsultaViewModel: se informan en el Snackbar
+    // Mensajes de MainViewModel (errores, sincronización por Wi-Fi y pedido entregado) y errores de ConsultaViewModel: se informan en el Snackbar
     LaunchedEffect(errorMain) {
         errorMain?.let {
             snackbarHostState.showSnackbar(it)

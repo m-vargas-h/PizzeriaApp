@@ -1,7 +1,5 @@
 package cl.duoc.pizzeriaapp.ui.viewmodel
 
-import androidx.lifecycle.LiveData
-import androidx.lifecycle.MutableLiveData
 import cl.duoc.pizzeriaapp.data.repository.ClienteRepository
 import cl.duoc.pizzeriaapp.data.repository.PedidoRepository
 import cl.duoc.pizzeriaapp.model.Cliente
@@ -14,6 +12,9 @@ import cl.duoc.pizzeriaapp.utils.TELEFONO_POR_DEFECTO
 import cl.duoc.pizzeriaapp.utils.esCorreoValido
 import cl.duoc.pizzeriaapp.utils.esTelefonoValido
 import cl.duoc.pizzeriaapp.utils.formatearPesos
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
 
 // ViewModel de las operaciones que modifican la jornada: formularios de registro (Cliente y Pedido)
 // y acciones del listado de pedidos (actualizar y cancelar)
@@ -23,11 +24,12 @@ class RegistroViewModel(
     private val pedidoRepository: PedidoRepository
 ) : BaseViewModel() {
 
-    // mensaje (heredado de BaseViewModel): cada mensaje nuevo indica que los datos de la jornada cambiaron
+    // Los cambios en la jornada llegan a las pantallas por el StateFlow del repositorio;
+    // mensaje (heredado de BaseViewModel) solo informa el resultado en el Snackbar
 
     // Id del pedido que acaba de salir a reparto: la Activity inicia EntregaService con él
-    private val _pedidoEnCamino = MutableLiveData<Long?>()
-    val pedidoEnCamino: LiveData<Long?> = _pedidoEnCamino
+    private val _pedidoEnCamino = MutableStateFlow<Long?>(null)
+    val pedidoEnCamino: StateFlow<Long?> = _pedidoEnCamino.asStateFlow()
 
     // Validación en vivo del formulario de cliente (funciones Regex del módulo :utils)
     // Teléfono y correo son opcionales: si quedan vacíos, Registro asigna los valores por defecto

@@ -15,6 +15,9 @@ import cl.duoc.pizzeriaapp.model.RETIRO_EN_LOCAL
 import cl.duoc.pizzeriaapp.utils.CORREO_POR_DEFECTO
 import cl.duoc.pizzeriaapp.utils.TELEFONO_POR_DEFECTO
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
 
 // Repositorios falsos: implementan las mismas interfaces que los reales, con datos controlados
 // Gracias a las interfaces (DIP), los ViewModels se prueban sin la jornada real ni sus demoras
@@ -32,25 +35,32 @@ fun estadoDePrueba(clientes: List<Cliente> = listOf(clienteDePrueba())) = Estado
 // fallar = true simula un error inesperado de la fuente de datos (por ejemplo, sin conexión)
 private fun errorSimulado(): Nothing = throw IllegalStateException("Fuente de datos no disponible")
 
+// datos: lo que devolverá la próxima carga o resumen; estado: lo publicado (null hasta la primera carga)
 class FakeResumenRepository(
-    var estado: EstadoPizzeria = estadoDePrueba(),
+    var datos: EstadoPizzeria = estadoDePrueba(),
     private val demoraMs: Long = 0L,
     var fallar: Boolean = false
 ) : ResumenRepository {
 
-    override suspend fun cargarDatosIniciales(): EstadoPizzeria {
-        delay(demoraMs)
-        if (fallar) errorSimulado()
-        return estado
+    private val _estado = MutableStateFlow<EstadoPizzeria?>(null)
+    override val estado: StateFlow<EstadoPizzeria?> = _estado.asStateFlow()
+
+    override suspend fun cargarDatosIniciales(): EstadoPizzeria = publicar()
+
+    override suspend fun generarResumen(): EstadoPizzeria = publicar()
+
+    // Simula un cambio hecho por otro ViewModel o por EntregaService: se publica sin que nadie lo pida
+    fun cambiarDatos(nuevos: EstadoPizzeria) {
+        datos = nuevos
+        _estado.value = nuevos
     }
 
-    override suspend fun generarResumen(): EstadoPizzeria {
+    private suspend fun publicar(): EstadoPizzeria {
         delay(demoraMs)
         if (fallar) errorSimulado()
-        return estado
+        _estado.value = datos
+        return datos
     }
-
-    override fun estadoActual(): EstadoPizzeria = estado
 }
 
 // Imita al Registro real: datos vacíos toman valores por defecto y un cliente repetido no se duplica

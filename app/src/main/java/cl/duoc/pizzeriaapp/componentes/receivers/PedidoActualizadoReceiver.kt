@@ -6,7 +6,7 @@ import android.content.Intent
 import android.content.IntentFilter
 
 // Broadcast Receiver de evento propio de la app: EntregaService avisa que entregó un pedido
-// y la Activity visible refresca su listado sin que el usuario tenga que salir de la pantalla
+// y la Activity visible lo informa en un Snackbar (el listado ya se actualizó por el StateFlow de la jornada)
 class PedidoActualizadoReceiver(private val onPedidoActualizado: () -> Unit) : BroadcastReceiver() {
 
     override fun onReceive(context: Context, intent: Intent) {

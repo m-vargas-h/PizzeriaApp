@@ -41,10 +41,11 @@ class RepositoriosTest {
     }
 
     @Test
-    fun `registrar un cliente se refleja en el resumen`() = runBlocking {
+    fun `registrar un cliente se refleja en el estado observable del resumen`() = runBlocking {
         resumen.cargarDatosIniciales()
         val cliente = clientes.registrarCliente("Camila Torres", "912345678", "camila@mail.cl", "")
-        val estado = resumen.estadoActual()
+        // StateFlow: el resumen ve el cambio hecho por otro repositorio sin pedir un refresco
+        val estado = resumen.estado.value!!
         assertEquals(5, estado.totalClientes)
         assertEquals("Camila Torres", estado.ultimoCliente?.nombre)
         assertEquals(RETIRO_EN_LOCAL, cliente.direccion)
@@ -82,7 +83,23 @@ class RepositoriosTest {
         val nuevo = pedidos.crearPedido(clientes.obtenerClientes().first(), pepperoni, 1, "")
 
         assertEquals(EstadoPedido.CANCELADO, pedidos.cancelarPedido(nuevo.idPedido)?.estado)
-        assertEquals(1, resumen.estadoActual().pedidosCancelados)
+        assertEquals(1, resumen.estado.value!!.pedidosCancelados)
+    }
+
+    @Test
+    fun `el estado observable es null antes de la primera operacion`() {
+        assertNull(resumen.estado.value)
+    }
+
+    @Test
+    fun `cada operacion publica una version nueva aunque los pedidos sean los mismos objetos`() = runBlocking {
+        resumen.cargarDatosIniciales()
+        val antes = resumen.estado.value!!
+        // Entregar cambia el estado dentro del mismo objeto Pedido (como hace EntregaService)
+        pedidos.entregarPedido(1002L)
+        val despues = resumen.estado.value!!
+        assertTrue(despues.version > antes.version)
+        assertEquals(EstadoPedido.ENTREGADO, despues.buscarPedido(1002L)?.estado)
     }
 
     @Test

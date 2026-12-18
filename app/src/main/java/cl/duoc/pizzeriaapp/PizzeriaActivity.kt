@@ -53,7 +53,8 @@ abstract class PizzeriaActivity : ComponentActivity() {
 
     // Broadcast Receivers registrados en tiempo de ejecución: escuchan solo mientras la Activity está visible
     private val connectivityReceiver = ConnectivityReceiver(onWifiConectado = { mainViewModel.sincronizarPedidos() })
-    private val pedidoActualizadoReceiver = PedidoActualizadoReceiver(onPedidoActualizado = { mainViewModel.actualizarEstado() })
+    // La lista ya se actualiza por StateFlow: el receiver solo avisa al usuario que un pedido fue entregado
+    private val pedidoActualizadoReceiver = PedidoActualizadoReceiver(onPedidoActualizado = { mainViewModel.avisarPedidoEntregado() })
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -89,10 +90,11 @@ abstract class PizzeriaActivity : ComponentActivity() {
         }
     }
 
-    // Al volver a esta Activity (atrás desde otra o regreso a Inicio): los datos pudieron cambiar en otra Activity
+    // Los datos de la jornada llegan por StateFlow, así que al volver a esta Activity ya están al día
+    // Solo si la carga inicial falló (estado null) se reintenta al volver
     override fun onRestart() {
         super.onRestart()
-        mainViewModel.generarResumen()
+        if (mainViewModel.estado.value == null) mainViewModel.generarResumen()
     }
 
     // RECEIVER_NOT_EXPORTED: ninguna otra app puede enviarles broadcasts (los del sistema sí llegan)

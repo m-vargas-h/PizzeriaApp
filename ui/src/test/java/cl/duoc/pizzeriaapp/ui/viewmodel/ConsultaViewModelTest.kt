@@ -1,6 +1,5 @@
 package cl.duoc.pizzeriaapp.ui.viewmodel
 
-import androidx.arch.core.executor.testing.InstantTaskExecutorRule
 import cl.duoc.pizzeriaapp.data.crearMenu
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.test.advanceUntilIdle
@@ -14,9 +13,6 @@ import org.junit.Test
 // ConsultaViewModel con un repositorio falso: catálogo listo para mostrar con su marca de promoción
 @OptIn(ExperimentalCoroutinesApi::class)
 class ConsultaViewModelTest {
-
-    @get:Rule
-    val instantTaskRule = InstantTaskExecutorRule()
 
     @get:Rule
     val mainDispatcherRule = MainDispatcherRule()

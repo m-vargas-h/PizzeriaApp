@@ -1,28 +1,30 @@
 package cl.duoc.pizzeriaapp.ui.viewmodel
 
-import androidx.lifecycle.LiveData
-import androidx.lifecycle.MutableLiveData
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
 
 // Base común de los ViewModels (DRY, se escribe una sola vez):
 // notificación de progreso, mensajes para el Snackbar, control de operaciones simultáneas y manejo de errores
+// StateFlow (retroalimentación semana 8): MutableStateFlow privado, la UI observa la versión de solo lectura
 abstract class BaseViewModel : ViewModel() {
 
     // Notificación de progreso: true mientras se espera una respuesta del módulo :data
-    private val _cargando = MutableLiveData(false)
-    val cargando: LiveData<Boolean> = _cargando
+    private val _cargando = MutableStateFlow(false)
+    val cargando: StateFlow<Boolean> = _cargando.asStateFlow()
 
     // Texto que acompaña al indicador de progreso ("Cargando datos...", "Generando resumen...")
-    private val _mensajeCarga = MutableLiveData<String?>()
-    val mensajeCarga: LiveData<String?> = _mensajeCarga
+    private val _mensajeCarga = MutableStateFlow<String?>(null)
+    val mensajeCarga: StateFlow<String?> = _mensajeCarga.asStateFlow()
 
     // Mensaje de confirmación o error de la última operación (se muestra en un Snackbar)
-    private val _mensaje = MutableLiveData<String?>()
-    val mensaje: LiveData<String?> = _mensaje
+    private val _mensaje = MutableStateFlow<String?>(null)
+    val mensaje: StateFlow<String?> = _mensaje.asStateFlow()
 
     // Operación en curso: mientras esté activa no se acepta otra (evita registros o pedidos duplicados)
     private var operacionEnCurso: Job? = null

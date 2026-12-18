@@ -1,4 +1,4 @@
-// Módulo de UI: pantallas en Jetpack Compose, tema y ViewModel que expone los datos con LiveData
+// Módulo de UI: pantallas en Jetpack Compose, tema y ViewModel que expone los datos con StateFlow
 plugins {
     alias(libs.plugins.android.library)
     alias(libs.plugins.kotlin.compose)
@@ -51,12 +51,11 @@ dependencies {
     implementation(libs.androidx.compose.material.icons.core)
     debugImplementation(libs.androidx.compose.ui.tooling)
 
-    // ViewModel y LiveData: api porque MainActivity (módulo app) crea los ViewModels con by viewModels()
+    // ViewModel: api porque las Activities (módulo app) crean los ViewModels con by viewModels()
+    // Los ViewModels exponen StateFlow (kotlinx-coroutines); collectAsState viene incluido en Compose runtime
     api(libs.androidx.lifecycle.viewmodel.ktx)
-    api(libs.androidx.lifecycle.livedata.ktx)
 
-    // PizzeriaRoute: observeAsState (LiveData -> estado de Compose) y BackHandler (botón atrás)
-    implementation(libs.androidx.compose.runtime.livedata)
+    // PizzeriaRoute: BackHandler (botón atrás)
     implementation(libs.androidx.activity.compose)
 
     // Coroutines: viewModelScope lanza la carga en el hilo principal de Android
@@ -65,7 +64,6 @@ dependencies {
     // Pruebas unitarias de los ViewModels (JVM) con repositorios falsos y de integración con los reales
     testImplementation(libs.junit)
     testImplementation(libs.kotlinx.coroutines.test)
-    testImplementation(libs.androidx.arch.core.testing)
 
     coreLibraryDesugaring(libs.desugar.jdk.libs)
 }

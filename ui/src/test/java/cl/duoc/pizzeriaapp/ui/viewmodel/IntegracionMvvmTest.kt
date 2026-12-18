@@ -1,6 +1,5 @@
 package cl.duoc.pizzeriaapp.ui.viewmodel
 
-import androidx.arch.core.executor.testing.InstantTaskExecutorRule
 import cl.duoc.pizzeriaapp.data.FuenteDatosPizzeria
 import cl.duoc.pizzeriaapp.data.repository.ClienteRepositoryImpl
 import cl.duoc.pizzeriaapp.data.repository.PedidoRepositoryImpl
@@ -16,12 +15,10 @@ import org.junit.Rule
 import org.junit.Test
 
 // Integración Model <-> ViewModel: los tres ViewModels con los repositorios reales sobre una misma fuente,
-// armados igual que en AppContainer. Verifica que lo que registra un ViewModel lo ve otro.
+// armados igual que en AppContainer. Verifica que lo que registra un ViewModel le llega a otro por el StateFlow,
+// sin refrescos manuales entre ViewModels.
 @OptIn(ExperimentalCoroutinesApi::class)
 class IntegracionMvvmTest {
-
-    @get:Rule
-    val instantTaskRule = InstantTaskExecutorRule()
 
     @get:Rule
     val mainDispatcherRule = MainDispatcherRule()
@@ -55,8 +52,6 @@ class IntegracionMvvmTest {
 
         registroViewModel.registrarCliente("Camila Torres", "912345678", "camila@mail.cl", "")
         advanceUntilIdle()
-        // Lo mismo que hace PizzeriaRoute al recibir el mensaje del registro
-        mainViewModel.actualizarEstado()
 
         assertEquals("Cliente registrado: Camila Torres", registroViewModel.mensaje.value)
         assertEquals(5, mainViewModel.estado.value?.totalClientes)
@@ -72,7 +67,6 @@ class IntegracionMvvmTest {
         // Quedan 3 champiñones después de los pedidos precargados; 2 vegetarianas necesitan 4
         registroViewModel.crearPedido(estadoInicial.clientes.first(), vegetariana, 2, "")
         advanceUntilIdle()
-        mainViewModel.actualizarEstado()
 
         assertEquals("Pedido #1005 rechazado por falta de ingredientes", registroViewModel.mensaje.value)
         assertEquals(5, mainViewModel.estado.value?.totalPedidos)
@@ -87,7 +81,6 @@ class IntegracionMvvmTest {
 
         registroViewModel.crearPedido(estadoInicial.clientes.first(), pepperoni, 1, "")
         advanceUntilIdle()
-        mainViewModel.actualizarEstado()
 
         assertTrue(mainViewModel.estado.value!!.totalVendido > estadoInicial.totalVendido)
     }

@@ -1,39 +1,33 @@
 package cl.duoc.pizzeriaapp.ui.viewmodel
 
-import androidx.lifecycle.LiveData
-import androidx.lifecycle.MutableLiveData
 import cl.duoc.pizzeriaapp.data.EstadoPizzeria
 import cl.duoc.pizzeriaapp.data.repository.ResumenRepository
+import kotlinx.coroutines.flow.StateFlow
 
 // ViewModel de la pantalla de inicio: carga inicial y resumen de la jornada (totales, último cliente)
-// El mismo estado alimenta las listas de Clientes y Pedidos
+// El mismo estado alimenta las listas de Clientes, Pedidos y Repartidores
 // Depende de la interfaz ResumenRepository, no de su implementación (DIP)
 class MainViewModel(
     private val resumenRepository: ResumenRepository
 ) : BaseViewModel() {
 
-    // MutableLiveData privado: solo el ViewModel publica cambios; la UI observa el LiveData de solo lectura
-    private val _estado = MutableLiveData<EstadoPizzeria>()
-    val estado: LiveData<EstadoPizzeria> = _estado
+    // StateFlow del repositorio: cuando RegistroViewModel o EntregaService cambian la jornada,
+    // el estado nuevo llega aquí solo (ya no hace falta pedir un refresco después de cada operación)
+    val estado: StateFlow<EstadoPizzeria?> = resumenRepository.estado
 
     init {
         ejecutar(MENSAJE_CARGA_INICIAL, ERROR_CARGA) {
-            _estado.value = resumenRepository.cargarDatosIniciales()
+            resumenRepository.cargarDatosIniciales()
         }
     }
 
-    // Se llama al entrar a Inicio o Pedidos: recalcula el resumen con el estado actual de la jornada
+    // Recalcula el resumen con indicador de progreso
     // Si la carga inicial falló, este mismo llamado vuelve a intentarla (la fuente carga al primer uso exitoso)
     // Si ya hay una operación en curso se ignora: su resultado trae el estado actualizado
     fun generarResumen() {
         ejecutar(MENSAJE_RESUMEN, ERROR_RESUMEN) {
-            _estado.value = resumenRepository.generarResumen()
+            resumenRepository.generarResumen()
         }
-    }
-
-    // Refresco inmediato (sin demora) después de que RegistroViewModel registra un cliente o un pedido
-    fun actualizarEstado() {
-        _estado.value = resumenRepository.estadoActual()
     }
 
     // Llamado por ConnectivityReceiver al conectarse a Wi-Fi: recarga la jornada y avisa en el Snackbar
@@ -41,9 +35,14 @@ class MainViewModel(
     fun sincronizarPedidos() {
         ejecutar(MENSAJE_SINCRONIZACION, ERROR_SINCRONIZACION) {
             val estado = resumenRepository.generarResumen()
-            _estado.value = estado
             publicarMensaje("Wi-Fi conectado: ${estado.totalPedidos} pedidos sincronizados")
         }
+    }
+
+    // Llamado por PedidoActualizadoReceiver cuando EntregaService entrega un pedido
+    // La lista ya se actualizó por el StateFlow; aquí solo se avisa al usuario en el Snackbar
+    fun avisarPedidoEntregado() {
+        publicarMensaje(MENSAJE_PEDIDO_ENTREGADO)
     }
 
     companion object {
@@ -53,5 +52,6 @@ class MainViewModel(
         const val ERROR_RESUMEN = "No se pudo generar el resumen."
         const val MENSAJE_SINCRONIZACION = "Sincronizando pedidos..."
         const val ERROR_SINCRONIZACION = "No se pudieron sincronizar los pedidos."
+        const val MENSAJE_PEDIDO_ENTREGADO = "Un pedido fue entregado al cliente"
     }
 }

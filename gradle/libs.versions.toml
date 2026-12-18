@@ -11,7 +11,6 @@ kotlin = "2.2.10"
 composeBom = "2026.02.01"
 desugarJdkLibs = "2.1.5"
 coroutines = "1.10.2"
-archCoreTesting = "2.2.0"
 # JaCoCo: cobertura de las pruebas (retroalimentación semana 7)
 jacoco = "0.8.13"
 # Room: persistencia local de las cuentas de usuario (EFT)
@@ -41,17 +40,13 @@ androidx-compose-material3 = { group = "androidx.compose.material3", name = "mat
 # Íconos de Material (Home, Person, MoreVert...): Material3 ya no los incluye; versión según el BOM
 androidx-compose-material-icons-core = { group = "androidx.compose.material", name = "material-icons-core" }
 desugar-jdk-libs = { group = "com.android.tools", name = "desugar_jdk_libs", version.ref = "desugarJdkLibs" }
-# ViewModel y LiveData (misma versión de lifecycle que runtime-ktx)
+# ViewModel (misma versión de lifecycle que runtime-ktx)
 androidx-lifecycle-viewmodel-ktx = { group = "androidx.lifecycle", name = "lifecycle-viewmodel-ktx", version.ref = "lifecycleRuntimeKtx" }
-androidx-lifecycle-livedata-ktx = { group = "androidx.lifecycle", name = "lifecycle-livedata-ktx", version.ref = "lifecycleRuntimeKtx" }
-# observeAsState: convierte un LiveData en estado de Compose (versión según el BOM)
-androidx-compose-runtime-livedata = { group = "androidx.compose.runtime", name = "runtime-livedata" }
 # Kotlin Coroutines
 kotlinx-coroutines-core = { group = "org.jetbrains.kotlinx", name = "kotlinx-coroutines-core", version.ref = "coroutines" }
 kotlinx-coroutines-android = { group = "org.jetbrains.kotlinx", name = "kotlinx-coroutines-android", version.ref = "coroutines" }
-# Pruebas de ViewModels: dispatcher de prueba (runTest) y LiveData sin hilo principal de Android (InstantTaskExecutorRule)
+# Pruebas de ViewModels: dispatcher de prueba (runTest)
 kotlinx-coroutines-test = { group = "org.jetbrains.kotlinx", name = "kotlinx-coroutines-test", version.ref = "coroutines" }
-androidx-arch-core-testing = { group = "androidx.arch.core", name = "core-testing", version.ref = "archCoreTesting" }
 # Room: base de datos local (usuarios); el compilador se ejecuta con KSP
 androidx-room-runtime = { group = "androidx.room", name = "room-runtime", version.ref = "room" }
 androidx-room-ktx = { group = "androidx.room", name = "room-ktx", version.ref = "room" }

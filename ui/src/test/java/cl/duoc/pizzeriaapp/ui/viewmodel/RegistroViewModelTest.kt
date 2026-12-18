@@ -1,6 +1,5 @@
 package cl.duoc.pizzeriaapp.ui.viewmodel
 
-import androidx.arch.core.executor.testing.InstantTaskExecutorRule
 import cl.duoc.pizzeriaapp.data.crearMenu
 import cl.duoc.pizzeriaapp.model.EstadoPedido
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -17,9 +16,6 @@ import org.junit.Test
 // RegistroViewModel con repositorios falsos: validación de formularios y mensajes de cada escenario
 @OptIn(ExperimentalCoroutinesApi::class)
 class RegistroViewModelTest {
-
-    @get:Rule
-    val instantTaskRule = InstantTaskExecutorRule()
 
     @get:Rule
     val mainDispatcherRule = MainDispatcherRule()

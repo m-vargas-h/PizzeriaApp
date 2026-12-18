@@ -1,6 +1,5 @@
 package cl.duoc.pizzeriaapp.ui.viewmodel
 
-import androidx.arch.core.executor.testing.InstantTaskExecutorRule
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.test.advanceUntilIdle
 import kotlinx.coroutines.test.runCurrent
@@ -12,13 +11,9 @@ import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
 
-// MainViewModel con un repositorio falso: carga inicial, resumen y refresco del estado
+// MainViewModel con un repositorio falso: carga inicial, resumen y estado reactivo (StateFlow)
 @OptIn(ExperimentalCoroutinesApi::class)
 class MainViewModelTest {
-
-    // LiveData.setValue sin el hilo principal de Android
-    @get:Rule
-    val instantTaskRule = InstantTaskExecutorRule()
 
     @get:Rule
     val mainDispatcherRule = MainDispatcherRule()
@@ -50,7 +45,7 @@ class MainViewModelTest {
         val viewModel = MainViewModel(repositorio)
         advanceUntilIdle()
 
-        repositorio.estado = estadoDePrueba(listOf(clienteDePrueba(), clienteDePrueba("Luis Rojas", "luis@mail.cl")))
+        repositorio.datos = estadoDePrueba(listOf(clienteDePrueba(), clienteDePrueba("Luis Rojas", "luis@mail.cl")))
         viewModel.generarResumen()
         advanceUntilIdle()
 
@@ -96,16 +91,26 @@ class MainViewModelTest {
     }
 
     @Test
-    fun `actualizarEstado refresca al instante sin indicador de progreso`() = runTest(mainDispatcherRule.dispatcher) {
+    fun `un cambio publicado por el repositorio llega sin refresco manual ni indicador de progreso`() = runTest(mainDispatcherRule.dispatcher) {
         val repositorio = FakeResumenRepository()
         val viewModel = MainViewModel(repositorio)
         advanceUntilIdle()
 
-        repositorio.estado = estadoDePrueba(emptyList())
-        viewModel.actualizarEstado()
+        // Otro ViewModel (o EntregaService) cambia la jornada: el ViewModel no llama a nada
+        repositorio.cambiarDatos(estadoDePrueba(emptyList()))
 
         assertEquals(0, viewModel.estado.value?.totalClientes)
-        assertFalse(viewModel.cargando.value == true)
+        assertFalse(viewModel.cargando.value)
+    }
+
+    @Test
+    fun `avisarPedidoEntregado publica el aviso para el Snackbar`() = runTest(mainDispatcherRule.dispatcher) {
+        val viewModel = MainViewModel(FakeResumenRepository())
+        advanceUntilIdle()
+
+        viewModel.avisarPedidoEntregado()
+
+        assertEquals(MainViewModel.MENSAJE_PEDIDO_ENTREGADO, viewModel.mensaje.value)
     }
 
     // --- Sincronización al conectarse a Wi-Fi (ConnectivityReceiver, semana 8) ---
@@ -116,7 +121,7 @@ class MainViewModelTest {
         val viewModel = MainViewModel(repositorio)
         advanceUntilIdle()
 
-        repositorio.estado = estadoDePrueba(clientes = listOf(clienteDePrueba(), clienteDePrueba("Luis Rojas")))
+        repositorio.datos = estadoDePrueba(clientes = listOf(clienteDePrueba(), clienteDePrueba("Luis Rojas")))
         viewModel.sincronizarPedidos()
         advanceUntilIdle()
 

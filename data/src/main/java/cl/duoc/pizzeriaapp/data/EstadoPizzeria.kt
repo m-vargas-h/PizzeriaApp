@@ -8,13 +8,15 @@ import cl.duoc.pizzeriaapp.model.Repartidor
 import cl.duoc.pizzeriaapp.model.Usuario
 
 // Fotografía de la jornada que se entrega a la UI: listas de solo lectura
-// Cada cambio en la jornada genera un estado nuevo, que el ViewModel publica en su LiveData
+// Cada cambio en la jornada genera un estado nuevo, que FuenteDatosPizzeria publica en su StateFlow
 // Los cálculos del resumen viven aquí (Model), así las vistas solo muestran los valores
 data class EstadoPizzeria(
     val catalogo: List<Producto>,
     val pedidos: List<Pedido>,
     val clientes: List<Cliente>,
-    val repartidores: List<Repartidor>
+    val repartidores: List<Repartidor>,
+    // Número de la fotografía: distingue dos estados con las mismas listas (los pedidos cambian dentro del mismo objeto)
+    val version: Long = 0L
 ) {
     // Datos del mensaje de resumen de la pantalla inicial
     val totalClientes: Int get() = clientes.size
