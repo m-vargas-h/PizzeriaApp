@@ -26,7 +26,7 @@ import androidx.test.espresso.intent.Intents
 import androidx.test.espresso.intent.Intents.intending
 import androidx.test.espresso.intent.matcher.IntentMatchers.hasAction
 import androidx.test.ext.junit.runners.AndroidJUnit4
-import cl.duoc.pizzeriaapp.componentes.PedidosContract
+import cl.duoc.pizzeriaapp.componentes.providers.PedidosContract
 import cl.duoc.pizzeriaapp.ui.screens.TAG_LISTA_PEDIDOS
 import cl.duoc.pizzeriaapp.ui.screens.tagPedido
 import org.junit.After

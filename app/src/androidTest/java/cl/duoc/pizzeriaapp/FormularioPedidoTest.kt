@@ -13,7 +13,7 @@ import androidx.test.ext.junit.runners.AndroidJUnit4
 import cl.duoc.pizzeriaapp.data.crearMenu
 import cl.duoc.pizzeriaapp.model.Cliente
 import cl.duoc.pizzeriaapp.model.Producto
-import cl.duoc.pizzeriaapp.ui.components.FormularioPedido
+import cl.duoc.pizzeriaapp.ui.components.formularios.FormularioPedido
 import cl.duoc.pizzeriaapp.ui.theme.PizzeriaAppTheme
 import cl.duoc.pizzeriaapp.ui.viewmodel.ValidacionPedido
 import org.junit.Rule

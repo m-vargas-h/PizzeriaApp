@@ -14,7 +14,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import cl.duoc.pizzeriaapp.model.Pedido
-import cl.duoc.pizzeriaapp.ui.components.PizzeriaTopBar
+import cl.duoc.pizzeriaapp.ui.components.comunes.PizzeriaTopBar
 import cl.duoc.pizzeriaapp.ui.navigation.Pantalla
 import cl.duoc.pizzeriaapp.ui.viewmodel.ConsultaViewModel
 import cl.duoc.pizzeriaapp.ui.viewmodel.MainViewModel

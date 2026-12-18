@@ -3,7 +3,7 @@ package cl.duoc.pizzeriaapp
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.rules.ActivityScenarioRule
 import androidx.test.ext.junit.runners.AndroidJUnit4
-import cl.duoc.pizzeriaapp.componentes.EntregaService
+import cl.duoc.pizzeriaapp.componentes.services.EntregaService
 import cl.duoc.pizzeriaapp.model.EstadoPedido
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.runBlocking

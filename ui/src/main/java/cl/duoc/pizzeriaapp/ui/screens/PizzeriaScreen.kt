@@ -26,8 +26,8 @@ import cl.duoc.pizzeriaapp.data.EstadoPizzeria
 import cl.duoc.pizzeriaapp.model.Cliente
 import cl.duoc.pizzeriaapp.model.Pedido
 import cl.duoc.pizzeriaapp.model.Producto
-import cl.duoc.pizzeriaapp.ui.components.BarraProgreso
-import cl.duoc.pizzeriaapp.ui.components.CargaPantallaCompleta
+import cl.duoc.pizzeriaapp.ui.components.progreso.BarraProgreso
+import cl.duoc.pizzeriaapp.ui.components.progreso.CargaPantallaCompleta
 import cl.duoc.pizzeriaapp.ui.navigation.Pantalla
 import cl.duoc.pizzeriaapp.ui.viewmodel.MainViewModel
 import cl.duoc.pizzeriaapp.ui.viewmodel.ProductoConsulta

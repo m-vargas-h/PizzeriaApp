@@ -1,6 +1,6 @@
 package cl.duoc.pizzeriaapp
 
-import cl.duoc.pizzeriaapp.componentes.CompartirPedido
+import cl.duoc.pizzeriaapp.componentes.intents.CompartirPedido
 import cl.duoc.pizzeriaapp.ui.navigation.Pantalla
 
 // Confirmación de un pedido: se abre desde un enlace externo (intent filter del manifest)

@@ -1,4 +1,4 @@
-package cl.duoc.pizzeriaapp.componentes
+package cl.duoc.pizzeriaapp.componentes.receivers
 
 import android.content.BroadcastReceiver
 import android.content.Context

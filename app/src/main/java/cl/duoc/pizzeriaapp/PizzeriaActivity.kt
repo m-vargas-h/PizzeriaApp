@@ -9,11 +9,11 @@ import androidx.activity.enableEdgeToEdge
 import androidx.activity.viewModels
 import androidx.core.content.ContextCompat
 import androidx.lifecycle.lifecycleScope
-import cl.duoc.pizzeriaapp.componentes.CompartirPedido
-import cl.duoc.pizzeriaapp.componentes.ConnectivityReceiver
-import cl.duoc.pizzeriaapp.componentes.EntregaService
-import cl.duoc.pizzeriaapp.componentes.ExportadorPedidos
-import cl.duoc.pizzeriaapp.componentes.PedidoActualizadoReceiver
+import cl.duoc.pizzeriaapp.componentes.intents.CompartirPedido
+import cl.duoc.pizzeriaapp.componentes.receivers.ConnectivityReceiver
+import cl.duoc.pizzeriaapp.componentes.services.EntregaService
+import cl.duoc.pizzeriaapp.componentes.providers.ExportadorPedidos
+import cl.duoc.pizzeriaapp.componentes.receivers.PedidoActualizadoReceiver
 import cl.duoc.pizzeriaapp.ui.navigation.Pantalla
 import cl.duoc.pizzeriaapp.ui.screens.PizzeriaRoute
 import cl.duoc.pizzeriaapp.ui.theme.PizzeriaAppTheme

@@ -1,4 +1,4 @@
-package cl.duoc.pizzeriaapp.componentes
+package cl.duoc.pizzeriaapp.componentes.intents
 
 import android.content.Intent
 import android.net.Uri

@@ -19,7 +19,7 @@ import androidx.compose.ui.unit.dp
 import cl.duoc.pizzeriaapp.model.Combo
 import cl.duoc.pizzeriaapp.model.PeriodoPromocion
 import cl.duoc.pizzeriaapp.model.Producto
-import cl.duoc.pizzeriaapp.ui.components.TituloSeccion
+import cl.duoc.pizzeriaapp.ui.components.comunes.TituloSeccion
 import cl.duoc.pizzeriaapp.ui.viewmodel.ProductoConsulta
 import cl.duoc.pizzeriaapp.utils.formatearPesos
 

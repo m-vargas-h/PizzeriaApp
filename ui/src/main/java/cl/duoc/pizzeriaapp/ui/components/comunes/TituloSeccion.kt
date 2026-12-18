@@ -1,4 +1,4 @@
-package cl.duoc.pizzeriaapp.ui.components
+package cl.duoc.pizzeriaapp.ui.components.comunes
 
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.MaterialTheme

@@ -1,4 +1,4 @@
-package cl.duoc.pizzeriaapp.ui.components
+package cl.duoc.pizzeriaapp.ui.components.tarjetas
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column

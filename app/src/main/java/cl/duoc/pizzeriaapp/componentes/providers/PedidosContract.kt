@@ -1,4 +1,4 @@
-package cl.duoc.pizzeriaapp.componentes
+package cl.duoc.pizzeriaapp.componentes.providers
 
 import android.net.Uri
 import android.provider.BaseColumns

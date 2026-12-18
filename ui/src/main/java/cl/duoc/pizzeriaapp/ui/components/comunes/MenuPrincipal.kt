@@ -1,4 +1,4 @@
-package cl.duoc.pizzeriaapp.ui.components
+package cl.duoc.pizzeriaapp.ui.components.comunes
 
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column

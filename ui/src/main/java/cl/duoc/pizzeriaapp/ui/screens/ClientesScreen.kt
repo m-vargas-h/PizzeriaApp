@@ -20,8 +20,8 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import cl.duoc.pizzeriaapp.model.Cliente
 import cl.duoc.pizzeriaapp.model.Usuario
-import cl.duoc.pizzeriaapp.ui.components.FormularioCliente
-import cl.duoc.pizzeriaapp.ui.components.TituloSeccion
+import cl.duoc.pizzeriaapp.ui.components.formularios.FormularioCliente
+import cl.duoc.pizzeriaapp.ui.components.comunes.TituloSeccion
 import cl.duoc.pizzeriaapp.ui.viewmodel.ValidacionCliente
 
 // Gestión de clientes: registro de clientes y listado de usuarios (clientes y repartidores)

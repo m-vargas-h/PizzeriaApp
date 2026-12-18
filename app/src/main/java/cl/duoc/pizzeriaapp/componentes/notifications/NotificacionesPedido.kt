@@ -1,4 +1,4 @@
-package cl.duoc.pizzeriaapp.componentes
+package cl.duoc.pizzeriaapp.componentes.notifications
 
 import android.Manifest
 import android.annotation.SuppressLint

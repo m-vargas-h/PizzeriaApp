@@ -1,4 +1,4 @@
-package cl.duoc.pizzeriaapp.componentes
+package cl.duoc.pizzeriaapp.componentes.services
 
 import android.app.Service
 import android.content.Context
@@ -6,16 +6,21 @@ import android.content.Intent
 import android.content.pm.ServiceInfo
 import android.os.Build
 import android.os.IBinder
+import android.util.Log
 import androidx.core.app.ServiceCompat
 import androidx.core.content.ContextCompat
 import cl.duoc.pizzeriaapp.PizzeriaApplication
 import cl.duoc.pizzeriaapp.model.EstadoPedido
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
+import cl.duoc.pizzeriaapp.componentes.notifications.NotificacionesPedido
+import cl.duoc.pizzeriaapp.componentes.providers.PedidosContract
+import cl.duoc.pizzeriaapp.componentes.receivers.PedidoActualizadoReceiver
 
 // Started Service: sigue cada pedido que sale a reparto y notifica al cliente cuando va en camino y cuando llega
 // Corre en primer plano (startForeground) para seguir funcionando aunque la app quede en segundo plano
@@ -53,6 +58,12 @@ class EntregaService : Service() {
         serviceScope.launch {
             try {
                 seguirEntrega(idPedido)
+            } catch (e: CancellationException) {
+                // Cancelación normal (onDestroy cancela el scope): se relanza para no ocultarla
+                throw e
+            } catch (e: Exception) {
+                // Un error en una entrega no detiene las demás ni cierra la app
+                Log.e(TAG, "Error en entrega $idPedido", e)
             } finally {
                 entregasEnCurso.remove(idPedido)
                 detenerSiTermino()
@@ -118,6 +129,7 @@ class EntregaService : Service() {
     override fun onBind(intent: Intent?): IBinder? = null
 
     companion object {
+        private const val TAG = "EntregaService"
         private const val EXTRA_ID_PEDIDO = "extra_id_pedido"
         private const val SIN_PEDIDO = -1L
         private const val ID_NOTIFICACION_SERVICIO = 1

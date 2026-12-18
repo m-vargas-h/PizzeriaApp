@@ -1,4 +1,4 @@
-package cl.duoc.pizzeriaapp.ui.components
+package cl.duoc.pizzeriaapp.ui.components.formularios
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box

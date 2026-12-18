@@ -10,10 +10,10 @@ import android.net.Uri
 import androidx.core.content.ContextCompat
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
-import cl.duoc.pizzeriaapp.componentes.CompartirPedido
-import cl.duoc.pizzeriaapp.componentes.ConnectivityReceiver
-import cl.duoc.pizzeriaapp.componentes.PedidoActualizadoReceiver
-import cl.duoc.pizzeriaapp.componentes.PedidosContract
+import cl.duoc.pizzeriaapp.componentes.intents.CompartirPedido
+import cl.duoc.pizzeriaapp.componentes.receivers.ConnectivityReceiver
+import cl.duoc.pizzeriaapp.componentes.receivers.PedidoActualizadoReceiver
+import cl.duoc.pizzeriaapp.componentes.providers.PedidosContract
 import org.junit.Assert.assertArrayEquals
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotNull

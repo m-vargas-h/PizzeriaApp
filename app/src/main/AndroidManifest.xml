@@ -93,13 +93,13 @@
 
         <!-- Servicio en segundo plano: notifica al cliente cuando su pedido va en camino y cuando llega -->
         <service
-            android:name=".componentes.EntregaService"
+            android:name=".componentes.services.EntregaService"
             android:exported="false"
             android:foregroundServiceType="dataSync" />
 
         <!-- Content Provider: exportado para otras apps, pero solo con el permiso LEER_PEDIDOS -->
         <provider
-            android:name=".componentes.PedidosProvider"
+            android:name=".componentes.providers.PedidosProvider"
             android:authorities="cl.duoc.pizzeriaapp.provider"
             android:exported="true"
             android:readPermission="cl.duoc.pizzeriaapp.permission.LEER_PEDIDOS" />

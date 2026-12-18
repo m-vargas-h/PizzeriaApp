@@ -32,8 +32,8 @@ import androidx.compose.ui.unit.dp
 import cl.duoc.pizzeriaapp.data.EstadoPizzeria
 import cl.duoc.pizzeriaapp.model.PeriodoPromocion
 import cl.duoc.pizzeriaapp.ui.R
-import cl.duoc.pizzeriaapp.ui.components.Greeting
-import cl.duoc.pizzeriaapp.ui.components.ResumenCard
+import cl.duoc.pizzeriaapp.ui.components.comunes.Greeting
+import cl.duoc.pizzeriaapp.ui.components.tarjetas.ResumenCard
 import cl.duoc.pizzeriaapp.ui.navigation.Pantalla
 import cl.duoc.pizzeriaapp.utils.formatearFecha
 
