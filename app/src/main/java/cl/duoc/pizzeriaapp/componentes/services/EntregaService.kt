@@ -85,7 +85,17 @@ class EntregaService : Service() {
             "Hola ${pedido.cliente.nombre}, tu pedido va en camino con ${pedido.repartidor?.nombre ?: "nuestro repartidor"}."
         )
 
-        delay(TIEMPO_REPARTO_MS)
+        // Aviso automático al cliente cuando el pedido está próximo a llegar (condición: queda poco trayecto)
+        delay(TIEMPO_REPARTO_MS - AVISO_PROXIMO_MS)
+        if (pedidoRepository.obtenerPedido(idPedido)?.estado == EstadoPedido.EN_CAMINO) {
+            NotificacionesPedido.mostrar(
+                this,
+                idPedido.toInt(),
+                "Pedido #$idPedido está por llegar",
+                "${pedido.cliente.nombre}, tu pedido llega en menos de ${AVISO_PROXIMO_MS / 1000} segundos. ¡Prepárate para recibirlo!"
+            )
+        }
+        delay(AVISO_PROXIMO_MS)
 
         // Si el pedido ya se marcó entregado desde el listado, no se notifica dos veces
         if (pedidoRepository.entregarPedido(idPedido)) {
@@ -135,6 +145,8 @@ class EntregaService : Service() {
         private const val ID_NOTIFICACION_SERVICIO = 1
         // Tiempo simulado del reparto
         private const val TIEMPO_REPARTO_MS = 15_000L
+        // Aviso de "próximo a llegar" antes de la entrega (dentro del tiempo de reparto)
+        private const val AVISO_PROXIMO_MS = 5_000L
 
         // Intent explícito hacia el servicio, con el id del pedido como extra
         fun iniciar(context: Context, idPedido: Long) {
