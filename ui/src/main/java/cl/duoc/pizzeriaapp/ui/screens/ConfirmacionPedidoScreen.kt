@@ -29,7 +29,10 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import cl.duoc.pizzeriaapp.model.EstadoPedido
+import cl.duoc.pizzeriaapp.model.EventoActividad
 import cl.duoc.pizzeriaapp.model.Pedido
+import cl.duoc.pizzeriaapp.ui.components.comunes.TituloSeccion
+import cl.duoc.pizzeriaapp.ui.components.tarjetas.LineaTiempo
 import cl.duoc.pizzeriaapp.utils.formatearFecha
 import cl.duoc.pizzeriaapp.utils.formatearPesos
 
@@ -42,7 +45,9 @@ fun ConfirmacionPedidoScreen(
     idPedido: Long?,
     onCompartir: (Pedido) -> Unit,
     onVerPedidos: () -> Unit,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    // Seguimiento del pedido: línea de tiempo de sus actividades
+    historial: List<EventoActividad> = emptyList()
 ) {
     Column(
         modifier = modifier
@@ -89,6 +94,12 @@ fun ConfirmacionPedidoScreen(
                     FilaDetalle("Repartidor", pedido.repartidor?.nombre ?: "Sin asignar")
                     FilaDetalle("Fecha", formatearFecha(pedido.fecha))
                     FilaDetalle("Total", "${formatearPesos(pedido.total)} (IVA incluido)")
+                }
+            }
+            Card(modifier = Modifier.fillMaxWidth()) {
+                Column(modifier = Modifier.padding(16.dp)) {
+                    TituloSeccion("Seguimiento", modifier = Modifier.padding(bottom = 8.dp))
+                    LineaTiempo(eventos = historial)
                 }
             }
             Button(onClick = { onCompartir(pedido) }, modifier = Modifier.fillMaxWidth()) {

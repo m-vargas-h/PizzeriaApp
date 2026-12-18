@@ -2,6 +2,7 @@ package cl.duoc.pizzeriaapp.data
 
 import cl.duoc.pizzeriaapp.app.Jornada
 import cl.duoc.pizzeriaapp.model.EstadoPedido
+import cl.duoc.pizzeriaapp.model.EventoActividad
 import cl.duoc.pizzeriaapp.service.procesarPedido
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.Dispatchers
@@ -12,15 +13,18 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
+import java.time.LocalTime
 
 // Fuente de datos local: la jornada en memoria que comparten todos los repositorios
 // Una sola instancia (la crea AppContainer) asegura que clientes, productos y pedidos vean los mismos datos
 // Responsabilidad única: ejecutar operaciones sobre la jornada fuera del hilo principal y de a una,
 // y publicar el estado resultante
 // dispatcher inyectable: la app usa Dispatchers.Default; las pruebas usan un dispatcher de prueba (sin esperas reales)
+// responsable: nombre de quien hace la operación (el usuario con sesión iniciada), para el historial
 class FuenteDatosPizzeria(
     private val jornada: Jornada = Jornada(),
-    private val dispatcher: CoroutineDispatcher = Dispatchers.Default
+    private val dispatcher: CoroutineDispatcher = Dispatchers.Default,
+    val responsable: () -> String = { EventoActividad.RESPONSABLE_SISTEMA }
 ) {
 
     private var datosCargados = false
@@ -60,6 +64,7 @@ class FuenteDatosPizzeria(
             pedidos = jornada.pedidosDelDia().toList(),
             clientes = jornada.registro.obtenerClientes(),
             repartidores = jornada.repartidores,
+            actividades = jornada.actividades.todos(),
             version = ++version
         )
     }
@@ -69,10 +74,16 @@ class FuenteDatosPizzeria(
         crearPedidosIniciales(clientes, jornada.menu).zip(ESTADOS_OBJETIVO).forEach { (pedido, objetivo) ->
             jornada.agregarPedido(pedido)
             procesarPedido(pedido, jornada.inventario, jornada.repartidores, objetivo)
+            // Historial de los pedidos precargados, con la fecha del pedido
+            jornada.actividades.registrarCambiosPedido(
+                pedido, null, null, EventoActividad.RESPONSABLE_DATOS_INICIALES, pedido.fecha.atTime(HORA_PEDIDOS_INICIALES)
+            )
         }
     }
 
     companion object {
+        private val HORA_PEDIDOS_INICIALES = LocalTime.of(12, 0)
+
         // Estado hasta el que se lleva cada pedido precargado (#1001 a #1004)
         private val ESTADOS_OBJETIVO = listOf(
             EstadoPedido.ENTREGADO,

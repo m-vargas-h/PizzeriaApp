@@ -3,6 +3,7 @@ package cl.duoc.pizzeriaapp.ui.viewmodel
 import cl.duoc.pizzeriaapp.annotations.esPromocionable
 import cl.duoc.pizzeriaapp.data.crearMenu
 import cl.duoc.pizzeriaapp.data.crearRepartidores
+import cl.duoc.pizzeriaapp.model.Repartidor
 import cl.duoc.pizzeriaapp.model.CategoriaProducto
 import cl.duoc.pizzeriaapp.model.Cliente
 import cl.duoc.pizzeriaapp.model.EstadoPedido
@@ -19,6 +20,7 @@ import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
+import java.time.LocalDate
 
 // Búsqueda, filtros y orden de los listados (funciones puras) y su estado en los ViewModels
 @OptIn(ExperimentalCoroutinesApi::class)
@@ -132,6 +134,44 @@ class FiltrosListadoTest {
         val grupos = agruparPorCategoria(filtrarProductos(catalogo, FiltroProductos(texto = "pepperoni")))
         // "Pepperoni" (pizza) y "Extra Pepperoni" (ingrediente adicional)
         assertEquals(listOf(CategoriaProducto.PIZZA, CategoriaProducto.INGREDIENTE), grupos.map { it.first })
+    }
+
+    // --- Filtros avanzados: rango de fechas y repartidor ---
+
+    private val hoy = LocalDate.of(2026, 12, 18)
+    private val maria = Repartidor("María", "+56 9 33334444", "maria@pizzeria.cl", 1.5)
+
+    // #10 hoy, en camino con María · #11 hace 5 días · #12 hace 40 días
+    private val pedidosConFechas = listOf(
+        Pedido(10L, ana, listOf(ItemPedido(pepperoni, 1)), fecha = hoy).apply {
+            cambiarEstado(EstadoPedido.LISTO)
+            maria.tomarPedido(this)
+        },
+        Pedido(11L, ana, listOf(ItemPedido(pepperoni, 1)), fecha = hoy.minusDays(5)),
+        Pedido(12L, pedro, listOf(ItemPedido(bebida, 1)), fecha = hoy.minusDays(40))
+    )
+
+    private fun idsConFecha(filtro: FiltroPedidos) = filtrarPedidos(pedidosConFechas, filtro, hoy).map { it.idPedido }
+
+    @Test
+    fun `el rango de fechas cuenta hacia atras desde hoy`() {
+        assertEquals(listOf(10L), idsConFecha(FiltroPedidos(rango = RangoFecha.HOY)))
+        assertEquals(listOf(10L, 11L), idsConFecha(FiltroPedidos(rango = RangoFecha.SEMANA)))
+        assertEquals(listOf(10L, 11L, 12L), idsConFecha(FiltroPedidos(rango = RangoFecha.TRIMESTRE)))
+    }
+
+    @Test
+    fun `se filtra por repartidor o por pedidos sin asignar`() {
+        assertEquals(listOf(10L), idsConFecha(FiltroPedidos(repartidores = setOf("María"))))
+        assertEquals(listOf(11L, 12L), idsConFecha(FiltroPedidos(repartidores = setOf(SIN_REPARTIDOR))))
+    }
+
+    @Test
+    fun `los filtros avanzados cuentan como activos`() {
+        val filtro = FiltroPedidos(rango = RangoFecha.MES, repartidores = setOf("María"))
+        assertTrue(filtro.activo)
+        assertEquals(2, filtro.avanzadosActivos)
+        assertEquals(RangoFecha.TODAS, filtro.limpio().rango)
     }
 
     // --- Estado del filtro en los ViewModels ---

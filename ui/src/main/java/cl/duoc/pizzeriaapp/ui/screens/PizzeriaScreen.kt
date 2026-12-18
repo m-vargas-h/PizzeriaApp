@@ -145,7 +145,9 @@ fun PizzeriaScreen(
                             onEliminarCliente = onEliminarCliente,
                             validarCliente = validarCliente,
                             filtro = filtroUsuarios,
-                            onCambiarFiltro = onCambiarFiltroUsuarios
+                            onCambiarFiltro = onCambiarFiltroUsuarios,
+                            historialDe = estado::historialDeCliente,
+                            pedidosDe = estado::pedidosDeCliente
                         )
                         Pantalla.PRODUCTOS -> ProductosScreen(
                             productos = productos,
@@ -175,7 +177,8 @@ fun PizzeriaScreen(
                                 estadoPedido = pedido?.estado,
                                 idPedido = idPedidoSeleccionado,
                                 onCompartir = onCompartirPedido,
-                                onVerPedidos = { onNavegar(Pantalla.PEDIDOS) }
+                                onVerPedidos = { onNavegar(Pantalla.PEDIDOS) },
+                                historial = idPedidoSeleccionado?.let { estado.historialDePedido(it) }.orEmpty()
                             )
                         }
                     }

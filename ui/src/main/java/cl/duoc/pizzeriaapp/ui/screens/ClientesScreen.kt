@@ -10,6 +10,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.DateRange
 import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.Edit
 import androidx.compose.material3.Button
@@ -27,6 +28,8 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import cl.duoc.pizzeriaapp.model.Cliente
+import cl.duoc.pizzeriaapp.model.EventoActividad
+import cl.duoc.pizzeriaapp.model.Pedido
 import cl.duoc.pizzeriaapp.model.Usuario
 import cl.duoc.pizzeriaapp.ui.components.comunes.BarraBusqueda
 import cl.duoc.pizzeriaapp.ui.components.comunes.DialogoConfirmacion
@@ -36,6 +39,7 @@ import cl.duoc.pizzeriaapp.ui.components.comunes.Selector
 import cl.duoc.pizzeriaapp.ui.components.comunes.SinResultados
 import cl.duoc.pizzeriaapp.ui.components.comunes.TituloSeccion
 import cl.duoc.pizzeriaapp.ui.components.formularios.FormularioCliente
+import cl.duoc.pizzeriaapp.ui.components.tarjetas.HistorialClienteDialogo
 import cl.duoc.pizzeriaapp.ui.viewmodel.DatosCliente
 import cl.duoc.pizzeriaapp.ui.viewmodel.FiltroUsuarios
 import cl.duoc.pizzeriaapp.ui.viewmodel.OrdenUsuarios
@@ -58,7 +62,10 @@ fun ClientesScreen(
     validarCliente: (nombre: String, telefono: String, correo: String) -> ValidacionCliente,
     // Búsqueda, filtro por tipo y orden (el filtro vive en MainViewModel)
     filtro: FiltroUsuarios = FiltroUsuarios(),
-    onCambiarFiltro: (FiltroUsuarios) -> Unit = {}
+    onCambiarFiltro: (FiltroUsuarios) -> Unit = {},
+    // Historial de cada cliente (registro de actividades de la jornada)
+    historialDe: (idCliente: Int) -> List<EventoActividad> = { emptyList() },
+    pedidosDe: (idCliente: Int) -> List<Pedido> = { emptyList() }
 ) {
     val visibles = remember(usuarios, filtro) { filtrarUsuarios(usuarios, filtro) }
     // rememberSaveable: el formulario abierto se mantiene al rotar la pantalla
@@ -66,6 +73,7 @@ fun ClientesScreen(
     // Se guarda el id (no el objeto) para conservar la edición o la confirmación al rotar
     var idClienteAEditar by rememberSaveable { mutableStateOf<Int?>(null) }
     var idClienteAEliminar by rememberSaveable { mutableStateOf<Int?>(null) }
+    var idClienteHistorial by rememberSaveable { mutableStateOf<Int?>(null) }
     val clientes = usuarios.filterIsInstance<Cliente>()
 
     LazyColumn(
@@ -103,6 +111,7 @@ fun ClientesScreen(
                 preferencias = (usuario as? Cliente)?.preferencias?.takeIf { it.isNotBlank() },
                 accionesHabilitadas = !cargando,
                 onEditar = { idClienteAEditar = it.id },
+                onHistorial = { idClienteHistorial = it.id },
                 onEliminar = { idClienteAEliminar = it.id }
             )
         }
@@ -122,6 +131,15 @@ fun ClientesScreen(
             onGuardar = { onGuardarCliente(cliente.id, it) },
             onCerrar = { idClienteAEditar = null },
             clienteInicial = cliente
+        )
+    }
+
+    clientes.firstOrNull { it.id == idClienteHistorial }?.let { cliente ->
+        HistorialClienteDialogo(
+            cliente = cliente,
+            pedidos = pedidosDe(cliente.id),
+            eventos = historialDe(cliente.id),
+            onCerrar = { idClienteHistorial = null }
         )
     }
 
@@ -178,6 +196,7 @@ private fun FilaUsuario(
     preferencias: String?,
     accionesHabilitadas: Boolean,
     onEditar: (Cliente) -> Unit,
+    onHistorial: (Cliente) -> Unit,
     onEliminar: (Cliente) -> Unit,
     modifier: Modifier = Modifier
 ) {
@@ -192,6 +211,9 @@ private fun FilaUsuario(
             preferencias?.let { Text(text = "Preferencias: $it", style = MaterialTheme.typography.bodySmall) }
         }
         if (usuario is Cliente) {
+            IconButton(onClick = { onHistorial(usuario) }) {
+                Icon(imageVector = Icons.Filled.DateRange, contentDescription = "Historial de ${usuario.nombre}")
+            }
             IconButton(onClick = { onEditar(usuario) }, enabled = accionesHabilitadas) {
                 Icon(imageVector = Icons.Filled.Edit, contentDescription = "Editar cliente ${usuario.nombre}")
             }

@@ -7,6 +7,7 @@ import cl.duoc.pizzeriaapp.model.Pedido
 import cl.duoc.pizzeriaapp.model.Repartidor
 import cl.duoc.pizzeriaapp.model.TipoEntrega
 import cl.duoc.pizzeriaapp.model.Usuario
+import java.time.LocalDate
 
 // Búsqueda, filtros y orden de los listados (Pedidos, Clientes y Productos)
 // Funciones puras: reciben la lista completa y el filtro, y devuelven la lista a mostrar
@@ -23,14 +24,38 @@ enum class OrdenPedidos(val descripcion: String) {
     CLIENTE("Cliente (A-Z)")
 }
 
+// Rango de fechas del pedido, contado hacia atrás desde hoy (incluye el día de hoy)
+enum class RangoFecha(val descripcion: String, val diasAtras: Long?) {
+    TODAS("Todas las fechas", null),
+    HOY("Hoy", 0),
+    SEMANA("Últimos 7 días", 6),
+    MES("Últimos 30 días", 29),
+    TRIMESTRE("Últimos 90 días", 89);
+
+    fun incluye(fecha: LocalDate, hoy: LocalDate): Boolean =
+        diasAtras == null || (!fecha.isBefore(hoy.minusDays(diasAtras)) && !fecha.isAfter(hoy))
+}
+
+// Opción del filtro de repartidor para los pedidos que aún no tienen uno
+const val SIN_REPARTIDOR = "Sin asignar"
+
+// Filtros avanzados: texto, estados, tipo de entrega, rango de fechas y repartidor se combinan entre sí
 data class FiltroPedidos(
     val texto: String = "",
     val estados: Set<EstadoPedido> = emptySet(),
     val entregas: Set<TipoEntrega> = emptySet(),
+    val rango: RangoFecha = RangoFecha.TODAS,
+    val repartidores: Set<String> = emptySet(),
     val orden: OrdenPedidos = OrdenPedidos.NUMERO
 ) {
     // El orden no cuenta: no oculta pedidos
-    val activo: Boolean get() = texto.isNotBlank() || estados.isNotEmpty() || entregas.isNotEmpty()
+    val activo: Boolean
+        get() = texto.isNotBlank() || estados.isNotEmpty() || entregas.isNotEmpty() ||
+            rango != RangoFecha.TODAS || repartidores.isNotEmpty()
+
+    // Filtros del panel "Más filtros" (para mostrar cuántos hay activos aunque el panel esté cerrado)
+    val avanzadosActivos: Int
+        get() = listOf(entregas.isNotEmpty(), rango != RangoFecha.TODAS, repartidores.isNotEmpty()).count { it }
 
     fun limpio(): FiltroPedidos = FiltroPedidos(orden = orden)
 }
@@ -39,11 +64,14 @@ data class FiltroPedidos(
 val ESTADOS_FILTRABLES: List<EstadoPedido> = EstadoPedido.entries.filter { it != EstadoPedido.PENDIENTE }
 
 // Texto: n° de pedido (con o sin #), nombre del cliente o productos (ej. "familiar", "pepperoni")
-fun filtrarPedidos(pedidos: List<Pedido>, filtro: FiltroPedidos): List<Pedido> {
+// hoy: referencia del rango de fechas (inyectable en las pruebas)
+fun filtrarPedidos(pedidos: List<Pedido>, filtro: FiltroPedidos, hoy: LocalDate = LocalDate.now()): List<Pedido> {
     val texto = filtro.texto.trim().removePrefix("#")
     val filtrados = pedidos.filter { pedido ->
         (filtro.estados.isEmpty() || pedido.estado in filtro.estados) &&
             (filtro.entregas.isEmpty() || pedido.tipoEntrega in filtro.entregas) &&
+            filtro.rango.incluye(pedido.fecha, hoy) &&
+            (filtro.repartidores.isEmpty() || (pedido.repartidor?.nombre ?: SIN_REPARTIDOR) in filtro.repartidores) &&
             (texto.isEmpty() ||
                 pedido.idPedido.toString().contains(texto) ||
                 pedido.cliente.nombre.contains(texto, ignoreCase = true) ||

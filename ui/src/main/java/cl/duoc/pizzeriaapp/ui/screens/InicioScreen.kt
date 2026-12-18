@@ -33,6 +33,7 @@ import cl.duoc.pizzeriaapp.data.EstadoPizzeria
 import cl.duoc.pizzeriaapp.model.PeriodoPromocion
 import cl.duoc.pizzeriaapp.ui.R
 import cl.duoc.pizzeriaapp.ui.components.comunes.Greeting
+import cl.duoc.pizzeriaapp.ui.components.tarjetas.LineaTiempo
 import cl.duoc.pizzeriaapp.ui.components.tarjetas.ResumenCard
 import cl.duoc.pizzeriaapp.ui.navigation.Pantalla
 import cl.duoc.pizzeriaapp.utils.formatearFecha
@@ -71,6 +72,7 @@ private fun InicioUnaColumna(estado: EstadoPizzeria, onNavegar: (Pantalla) -> Un
         item { ResumenCard(estado) }
         item { BotonesNavegacion(onNavegar = onNavegar) }
         item { BannerPromocion() }
+        item { ActividadReciente(estado) }
     }
 }
 
@@ -93,6 +95,7 @@ private fun InicioDosColumnas(estado: EstadoPizzeria, onNavegar: (Pantalla) -> U
             item { Encabezado() }
             item { ResumenCard(estado) }
             item { BannerPromocion() }
+            item { ActividadReciente(estado) }
         }
         Column(
             modifier = Modifier
@@ -149,6 +152,17 @@ private fun BotonesNavegacion(onNavegar: (Pantalla) -> Unit) {
                 Spacer(Modifier.width(ButtonDefaults.IconSpacing))
                 Text(text = destino.titulo)
             }
+        }
+    }
+}
+
+// Registro de actividades: las últimas interacciones de la jornada (se actualiza en vivo)
+@Composable
+private fun ActividadReciente(estado: EstadoPizzeria) {
+    Card(modifier = Modifier.fillMaxWidth()) {
+        Column(modifier = Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            Text(text = "Actividad reciente", style = MaterialTheme.typography.titleMedium)
+            LineaTiempo(eventos = estado.actividadReciente())
         }
     }
 }

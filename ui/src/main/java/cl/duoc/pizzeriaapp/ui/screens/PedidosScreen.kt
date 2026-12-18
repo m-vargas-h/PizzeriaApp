@@ -15,6 +15,8 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.Edit
+import androidx.compose.material.icons.filled.KeyboardArrowDown
+import androidx.compose.material.icons.filled.KeyboardArrowUp
 import androidx.compose.material.icons.filled.Share
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
@@ -25,6 +27,7 @@ import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -40,6 +43,7 @@ import androidx.compose.ui.unit.dp
 import cl.duoc.pizzeriaapp.data.EstadoPizzeria
 import cl.duoc.pizzeriaapp.model.Cliente
 import cl.duoc.pizzeriaapp.model.EstadoPedido
+import cl.duoc.pizzeriaapp.model.EventoActividad
 import cl.duoc.pizzeriaapp.model.Pedido
 import cl.duoc.pizzeriaapp.model.PeriodoPromocion
 import cl.duoc.pizzeriaapp.model.SolicitudPedido
@@ -53,10 +57,14 @@ import cl.duoc.pizzeriaapp.ui.components.comunes.SinResultados
 import cl.duoc.pizzeriaapp.ui.components.formularios.FormularioEntrega
 import cl.duoc.pizzeriaapp.ui.components.formularios.FormularioPedido
 import cl.duoc.pizzeriaapp.ui.components.comunes.TituloSeccion
+import cl.duoc.pizzeriaapp.ui.components.animaciones.FadeVisible
+import cl.duoc.pizzeriaapp.ui.components.tarjetas.LineaTiempo
 import cl.duoc.pizzeriaapp.ui.viewmodel.ESTADOS_FILTRABLES
 import cl.duoc.pizzeriaapp.ui.viewmodel.EntradaPedido
 import cl.duoc.pizzeriaapp.ui.viewmodel.FiltroPedidos
 import cl.duoc.pizzeriaapp.ui.viewmodel.OrdenPedidos
+import cl.duoc.pizzeriaapp.ui.viewmodel.RangoFecha
+import cl.duoc.pizzeriaapp.ui.viewmodel.SIN_REPARTIDOR
 import cl.duoc.pizzeriaapp.ui.viewmodel.alternar
 import cl.duoc.pizzeriaapp.ui.viewmodel.filtrarPedidos
 import cl.duoc.pizzeriaapp.ui.viewmodel.ValidacionEntrega
@@ -134,6 +142,7 @@ fun PedidosScreen(
             ControlesPedidos(
                 filtro = filtro,
                 onCambiar = onCambiarFiltro,
+                repartidores = estado.repartidores.map { it.nombre },
                 mostrados = visibles.size,
                 total = estado.pedidos.size
             )
@@ -155,6 +164,8 @@ fun PedidosScreen(
                 nombreCliente = pedido.cliente.nombre,
                 entrega = pedido.descripcionEntrega(),
                 notas = pedido.notas,
+                // Seguimiento: línea de tiempo del pedido (se actualiza en vivo con el StateFlow de la jornada)
+                historial = estado.historialDePedido(pedido.idPedido),
                 accionesHabilitadas = !cargando,
                 onActualizar = { onActualizarPedido(pedido) },
                 onCancelar = { pedidoACancelar = pedido },
@@ -217,6 +228,7 @@ private fun TarjetaPedido(
     nombreCliente: String,
     entrega: String,
     notas: String?,
+    historial: List<EventoActividad>,
     accionesHabilitadas: Boolean,
     onActualizar: () -> Unit,
     onCancelar: () -> Unit,
@@ -280,6 +292,14 @@ private fun TarjetaPedido(
                 text = "Total: ${formatearPesos(pedido.total)} (IVA ${formatearPesos(pedido.iva)} incluido)",
                 fontWeight = FontWeight.SemiBold
             )
+            // Historial del pedido: se despliega con Fade In bajo la tarjeta
+            var historialVisible by rememberSaveable(pedido.idPedido) { mutableStateOf(false) }
+            TextButton(onClick = { historialVisible = !historialVisible }) {
+                Text(if (historialVisible) "Ocultar historial" else "Ver historial (${historial.size})")
+            }
+            FadeVisible(visible = historialVisible) {
+                LineaTiempo(eventos = historial, modifier = Modifier.padding(bottom = 4.dp))
+            }
             // Pedidos finalizados (entregado, rechazado o cancelado): sin acciones
             if (!estadoPedido.esFinal) {
                 Row(
@@ -302,14 +322,18 @@ private fun TarjetaPedido(
     }
 }
 
-// Búsqueda (n° de pedido, cliente o producto), filtros por estado y tipo de entrega, y orden
+// Búsqueda (n° de pedido, cliente o producto), filtro por estado y orden siempre visibles
+// "Más filtros" despliega con Fade In los filtros avanzados: tipo de entrega, rango de fechas y repartidor
 @Composable
 private fun ControlesPedidos(
     filtro: FiltroPedidos,
     onCambiar: (FiltroPedidos) -> Unit,
+    repartidores: List<String>,
     mostrados: Int,
     total: Int
 ) {
+    var masFiltros by rememberSaveable { mutableStateOf(false) }
+
     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
         BarraBusqueda(
             texto = filtro.texto,
@@ -325,14 +349,43 @@ private fun ControlesPedidos(
             onAlternar = { onCambiar(filtro.copy(estados = filtro.estados.alternar(it))) },
             onTodos = { onCambiar(filtro.copy(estados = emptySet())) }
         )
-        Text(text = "Entrega", style = MaterialTheme.typography.labelMedium)
-        FilaChipsFiltro(
-            opciones = TipoEntrega.entries,
-            seleccionados = filtro.entregas,
-            texto = { it.descripcion },
-            onAlternar = { onCambiar(filtro.copy(entregas = filtro.entregas.alternar(it))) },
-            onTodos = { onCambiar(filtro.copy(entregas = emptySet())) }
-        )
+        TextButton(onClick = { masFiltros = !masFiltros }) {
+            Icon(
+                imageVector = if (masFiltros) Icons.Filled.KeyboardArrowUp else Icons.Filled.KeyboardArrowDown,
+                contentDescription = null
+            )
+            Text(
+                if (masFiltros) "Menos filtros"
+                else "Más filtros" + if (filtro.avanzadosActivos > 0) " (${filtro.avanzadosActivos})" else ""
+            )
+        }
+        FadeVisible(visible = masFiltros) {
+            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                Text(text = "Entrega", style = MaterialTheme.typography.labelMedium)
+                FilaChipsFiltro(
+                    opciones = TipoEntrega.entries,
+                    seleccionados = filtro.entregas,
+                    texto = { it.descripcion },
+                    onAlternar = { onCambiar(filtro.copy(entregas = filtro.entregas.alternar(it))) },
+                    onTodos = { onCambiar(filtro.copy(entregas = emptySet())) }
+                )
+                Selector(
+                    etiqueta = "Fecha del pedido",
+                    seleccionado = filtro.rango,
+                    opciones = RangoFecha.entries,
+                    texto = { it.descripcion },
+                    onSeleccionar = { onCambiar(filtro.copy(rango = it)) }
+                )
+                Text(text = "Repartidor", style = MaterialTheme.typography.labelMedium)
+                FilaChipsFiltro(
+                    opciones = repartidores + SIN_REPARTIDOR,
+                    seleccionados = filtro.repartidores,
+                    texto = { it },
+                    onAlternar = { onCambiar(filtro.copy(repartidores = filtro.repartidores.alternar(it))) },
+                    onTodos = { onCambiar(filtro.copy(repartidores = emptySet())) }
+                )
+            }
+        }
         Selector(
             etiqueta = "Ordenar por",
             seleccionado = filtro.orden,

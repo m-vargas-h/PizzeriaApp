@@ -12,6 +12,7 @@ import cl.duoc.pizzeriaapp.data.repository.ProductoRepository
 import cl.duoc.pizzeriaapp.data.repository.ProductoRepositoryImpl
 import cl.duoc.pizzeriaapp.data.repository.ResumenRepository
 import cl.duoc.pizzeriaapp.data.repository.ResumenRepositoryImpl
+import cl.duoc.pizzeriaapp.model.EventoActividad
 import cl.duoc.pizzeriaapp.persistencia.AlmacenSesion
 import cl.duoc.pizzeriaapp.persistencia.AuthRepositoryImpl
 import cl.duoc.pizzeriaapp.persistencia.PizzeriaDatabase
@@ -21,11 +22,14 @@ import cl.duoc.pizzeriaapp.persistencia.PizzeriaDatabase
 // context: Room, SharedPreferences y notificaciones lo necesitan (se recibe el de la Application)
 class AppContainer(context: Context) {
 
-    private val fuente = FuenteDatosPizzeria()
-    private val baseDatos = PizzeriaDatabase.crear(context)
-
     // Público para que el runner de pruebas instrumentadas deje una sesión iniciada
     val almacenSesion = AlmacenSesion(context)
+
+    // El historial registra como responsable al usuario con sesión iniciada
+    private val fuente = FuenteDatosPizzeria(
+        responsable = { almacenSesion.leer()?.nombre ?: EventoActividad.RESPONSABLE_SISTEMA }
+    )
+    private val baseDatos = PizzeriaDatabase.crear(context)
 
     val clienteRepository: ClienteRepository = ClienteRepositoryImpl(fuente)
     val productoRepository: ProductoRepository = ProductoRepositoryImpl(fuente)
