@@ -8,3 +8,7 @@
 .externalNativeBuild
 .cxx
 local.properties
+# Firma del APK de entrega: la llave y sus contraseñas nunca van al repositorio
+keystore.properties
+*.jks
+*.keystore

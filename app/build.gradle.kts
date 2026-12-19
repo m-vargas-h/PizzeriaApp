@@ -1,8 +1,18 @@
+import java.util.Properties
+
 plugins {
     alias(libs.plugins.android.application)
     alias(libs.plugins.kotlin.compose)
     // KSP: genera la implementación de la base de datos Room
     alias(libs.plugins.ksp)
+}
+
+// Firma del APK de entrega: los datos de la llave se leen de keystore.properties (raíz del proyecto)
+// Ese archivo y la llave (.jks) están en .gitignore: las contraseñas nunca llegan al repositorio
+// Plantilla: keystore.properties.ejemplo
+val propiedadesFirma = Properties().apply {
+    val archivo = rootProject.file("keystore.properties")
+    if (archivo.exists()) archivo.inputStream().use { load(it) }
 }
 
 android {
@@ -15,11 +25,24 @@ android {
         applicationId = "cl.duoc.pizzeriaapp"
         minSdk = 24
         targetSdk = 37
-        versionCode = 1
-        versionName = "1.0"
+        // Versión de la Evaluación Final Transversal
+        versionCode = 2
+        versionName = "2.0"
 
         // Runner propio: deja una sesión iniciada antes de las pruebas instrumentadas (pantallas protegidas por login)
         testInstrumentationRunner = "cl.duoc.pizzeriaapp.PizzeriaTestRunner"
+    }
+
+    // Sin keystore.properties no se crea la firma y el release queda sin firmar (no se puede instalar)
+    signingConfigs {
+        if (!propiedadesFirma.isEmpty) {
+            create("entrega") {
+                storeFile = rootProject.file(propiedadesFirma.getProperty("storeFile"))
+                storePassword = propiedadesFirma.getProperty("storePassword")
+                keyAlias = propiedadesFirma.getProperty("keyAlias")
+                keyPassword = propiedadesFirma.getProperty("keyPassword")
+            }
+        }
     }
 
     buildTypes {
@@ -30,11 +53,17 @@ android {
             enableAndroidTestCoverage = true
             enableUnitTestCoverage = true
         }
+        // APK de entrega: ./gradlew :app:assembleRelease -> app/build/outputs/apk/release/app-release.apk
+        // R8 reduce y optimiza el APK completo; proguard-rules.pro conserva el código de la app
+        // (cl.duoc.pizzeriaapp.**) porque @Promocionable se lee por reflection en tiempo de ejecución
         release {
-            optimization {
-                enable = true
-                packageScope = setOf("androidx.**", "kotlin.**", "kotlinx.**")
-            }
+            signingConfig = signingConfigs.findByName("entrega")
+            isMinifyEnabled = true
+            isShrinkResources = true
+            proguardFiles(
+                getDefaultProguardFile("proguard-android-optimize.txt"),
+                "proguard-rules.pro"
+            )
         }
     }
     compileOptions {
