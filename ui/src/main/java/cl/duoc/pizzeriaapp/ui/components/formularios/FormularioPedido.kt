@@ -138,6 +138,14 @@ fun FormularioPedido(
                     onNotas = { notas = it },
                     validacion = validacion.entrega
                 )
+                // Guía al usuario: qué falta para poder crear el pedido
+                if (validacion.faltaSeleccion) {
+                    Text(
+                        text = "Elige un cliente y un producto para crear el pedido",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                }
                 // Vista previa del precio (los descuentos se aplican al crear el pedido)
                 validacion.subtotal?.let {
                     Text(text = "Subtotal: ${formatearPesos(it)} (antes de descuentos)", fontWeight = FontWeight.SemiBold)

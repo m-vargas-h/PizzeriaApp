@@ -40,12 +40,16 @@ class ConnectivityReceiver(private val onWifiConectado: () -> Unit) : BroadcastR
 
     // Alguna red conectada es Wi-Fi (no solo la activa: mientras el sistema valida el Wi-Fi,
     // la red activa puede seguir siendo la de datos móviles). Requiere ACCESS_NETWORK_STATE
+    // Si el sistema no permite consultar la red (SecurityException), se asume que no hay Wi-Fi en vez de cerrar la app
     @Suppress("DEPRECATION")
-    private fun hayWifi(context: Context): Boolean {
+    private fun hayWifi(context: Context): Boolean = try {
         val connectivityManager = context.getSystemService(ConnectivityManager::class.java)
-        return connectivityManager.allNetworks.any { red ->
+        connectivityManager?.allNetworks?.any { red ->
             connectivityManager.getNetworkCapabilities(red)?.hasTransport(NetworkCapabilities.TRANSPORT_WIFI) == true
-        }
+        } ?: false
+    } catch (e: SecurityException) {
+        Log.w(TAG, "Sin permiso para consultar la red", e)
+        false
     }
 
     companion object {

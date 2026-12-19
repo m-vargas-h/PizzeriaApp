@@ -27,6 +27,7 @@ import cl.duoc.pizzeriaapp.model.Cliente
 import cl.duoc.pizzeriaapp.model.Pedido
 import cl.duoc.pizzeriaapp.ui.components.progreso.BarraProgreso
 import cl.duoc.pizzeriaapp.ui.components.progreso.CargaPantallaCompleta
+import cl.duoc.pizzeriaapp.ui.components.progreso.ErrorCarga
 import cl.duoc.pizzeriaapp.ui.navigation.Pantalla
 import cl.duoc.pizzeriaapp.ui.viewmodel.MainViewModel
 import cl.duoc.pizzeriaapp.ui.viewmodel.ProductoConsulta
@@ -62,6 +63,9 @@ fun PizzeriaScreen(
     modifier: Modifier = Modifier,
     cargando: Boolean = false,
     mensajeCarga: String? = null,
+    // Error de la carga inicial (null = sin error) y acción para reintentarla
+    errorCarga: String? = null,
+    onReintentarCarga: () -> Unit = {},
     onGuardarCliente: (idCliente: Int?, datos: DatosCliente) -> Unit = { _, _ -> },
     onEliminarCliente: (Cliente) -> Unit = {},
     onCrearPedido: (SolicitudPedido) -> Unit = {},
@@ -85,6 +89,12 @@ fun PizzeriaScreen(
     filtroProductos: FiltroProductos = FiltroProductos(),
     onCambiarFiltroProductos: (FiltroProductos) -> Unit = {}
 ) {
+    // La carga inicial falló: pantalla de error con "Reintentar" (mientras reintenta, vuelve el indicador)
+    if (estado == null && errorCarga != null && !cargando) {
+        ErrorCarga(mensaje = errorCarga, onReintentar = onReintentarCarga, modifier = modifier)
+        return
+    }
+
     // Carga inicial: todavía no hay datos, el indicador circular ocupa toda la pantalla
     if (estado == null) {
         CargaPantallaCompleta(

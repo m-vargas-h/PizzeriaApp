@@ -52,6 +52,7 @@ fun PizzeriaRoute(
     val filtroPedidos by mainViewModel.filtroPedidos.collectAsState()
     val filtroUsuarios by mainViewModel.filtroUsuarios.collectAsState()
     val filtroProductos by consultaViewModel.filtro.collectAsState()
+    val errorCarga by mainViewModel.errorCarga.collectAsState()
     val mensaje by registroViewModel.mensaje.collectAsState()
     val pedidoEnCamino by registroViewModel.pedidoEnCamino.collectAsState()
     // Errores de la carga del resumen o del catálogo y avisos de MainViewModel (los publica BaseViewModel)
@@ -130,6 +131,8 @@ fun PizzeriaRoute(
             modifier = Modifier.padding(innerPadding),
             cargando = cargando,
             mensajeCarga = mensajeCarga,
+            errorCarga = errorCarga,
+            onReintentarCarga = mainViewModel::cargarDatos,
             onGuardarCliente = registroViewModel::guardarCliente,
             onEliminarCliente = registroViewModel::eliminarCliente,
             onCrearPedido = registroViewModel::crearPedido,

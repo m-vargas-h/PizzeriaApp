@@ -100,4 +100,18 @@ class PortalClienteTest {
         advanceUntilIdle()
         assertEquals(listOf(3L), viewModel.portal.value?.enCurso?.map { it.idPedido })
     }
+
+    @Test
+    fun `si la carga falla el portal ofrece reintentar`() = runTest(mainDispatcherRule.dispatcher) {
+        val repositorio = FakeResumenRepository(datos = estado, fallar = true)
+        val viewModel = PortalClienteViewModel(repositorio, idCliente = 2, hoy = { fecha })
+        advanceUntilIdle()
+        assertEquals(PortalClienteViewModel.ERROR_CARGA, viewModel.errorCarga.value)
+
+        repositorio.fallar = false
+        viewModel.actualizar()
+        advanceUntilIdle()
+        assertNull(viewModel.errorCarga.value)
+        assertEquals(2, viewModel.portal.value?.enCurso?.size)
+    }
 }

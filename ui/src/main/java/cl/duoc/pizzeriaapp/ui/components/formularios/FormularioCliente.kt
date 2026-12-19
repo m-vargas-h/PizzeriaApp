@@ -37,6 +37,7 @@ fun FormularioCliente(
     // Los valores por defecto (teléfono, correo y dirección no válidos o vacíos) se muestran como campo vacío
     val clave = clienteInicial?.id
     var nombre by rememberSaveable(clave) { mutableStateOf(clienteInicial?.nombre.orEmpty()) }
+    var nombreTocado by rememberSaveable(clave) { mutableStateOf(false) }
     var telefono by rememberSaveable(clave) {
         mutableStateOf(clienteInicial?.telefono?.takeIf { it != TELEFONO_POR_DEFECTO }.orEmpty())
     }
@@ -50,6 +51,9 @@ fun FormularioCliente(
 
     val validacion = validar(nombre, telefono, correo)
     val esEdicion = clienteInicial != null
+    // El error del nombre se muestra una vez que el usuario lo escribió o empezó a llenar otros campos,
+    // así sabe por qué el botón sigue deshabilitado (y no aparece en rojo apenas se abre el formulario)
+    val mostrarErrorNombre = esEdicion || nombreTocado || telefono.isNotEmpty() || correo.isNotEmpty() || direccion.isNotEmpty()
 
     AlertDialog(
         onDismissRequest = onCerrar,
@@ -62,11 +66,14 @@ fun FormularioCliente(
             ) {
                 OutlinedTextField(
                     value = nombre,
-                    onValueChange = { nombre = it },
+                    onValueChange = {
+                        nombre = it
+                        nombreTocado = true
+                    },
                     label = { Text("Nombre *") },
                     singleLine = true,
-                    isError = esEdicion && validacion.errorNombre != null,
-                    supportingText = { if (esEdicion) validacion.errorNombre?.let { Text(it) } }
+                    isError = mostrarErrorNombre && validacion.errorNombre != null,
+                    supportingText = { if (mostrarErrorNombre) validacion.errorNombre?.let { Text(it) } }
                 )
                 OutlinedTextField(
                     value = telefono,

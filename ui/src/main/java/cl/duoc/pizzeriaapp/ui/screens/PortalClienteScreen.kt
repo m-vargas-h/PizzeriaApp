@@ -49,6 +49,7 @@ import cl.duoc.pizzeriaapp.ui.components.animaciones.FadeVisible
 import cl.duoc.pizzeriaapp.ui.components.comunes.TituloSeccion
 import cl.duoc.pizzeriaapp.ui.components.progreso.BarraProgreso
 import cl.duoc.pizzeriaapp.ui.components.progreso.CargaPantallaCompleta
+import cl.duoc.pizzeriaapp.ui.components.progreso.ErrorCarga
 import cl.duoc.pizzeriaapp.ui.components.tarjetas.BannerPromocion
 import cl.duoc.pizzeriaapp.ui.components.tarjetas.LineaTiempo
 import cl.duoc.pizzeriaapp.ui.viewmodel.DatosPortalCliente
@@ -73,6 +74,7 @@ fun PortalClienteRoute(viewModel: PortalClienteViewModel, onCerrarSesion: () -> 
     val cargando by viewModel.cargando.collectAsState()
     val mensajeCarga by viewModel.mensajeCarga.collectAsState()
     val mensaje by viewModel.mensaje.collectAsState()
+    val errorCarga by viewModel.errorCarga.collectAsState()
     val snackbarHostState = remember { SnackbarHostState() }
 
     LaunchedEffect(mensaje) {
@@ -106,10 +108,11 @@ fun PortalClienteRoute(viewModel: PortalClienteViewModel, onCerrarSesion: () -> 
         Column(modifier = Modifier.padding(innerPadding).fillMaxSize()) {
             FadeVisible(visible = cargando && portal != null) { BarraProgreso(mensaje = mensajeCarga.orEmpty()) }
             val datos = portal
-            if (datos == null) {
-                CargaPantallaCompleta(mensaje = mensajeCarga ?: MainViewModel.MENSAJE_CARGA_INICIAL)
-            } else {
-                PortalClienteScreen(datos)
+            val error = errorCarga
+            when {
+                datos == null && error != null && !cargando -> ErrorCarga(mensaje = error, onReintentar = viewModel::actualizar)
+                datos == null -> CargaPantallaCompleta(mensaje = mensajeCarga ?: MainViewModel.MENSAJE_CARGA_INICIAL)
+                else -> PortalClienteScreen(datos)
             }
         }
     }

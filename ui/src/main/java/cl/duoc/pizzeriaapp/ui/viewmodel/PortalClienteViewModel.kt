@@ -10,8 +10,10 @@ import cl.duoc.pizzeriaapp.model.Pedido
 import cl.duoc.pizzeriaapp.model.PeriodoPromocion
 import cl.duoc.pizzeriaapp.model.Promocion
 import cl.duoc.pizzeriaapp.model.TipoEntrega
+import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import java.time.LocalDate
@@ -75,17 +77,30 @@ class PortalClienteViewModel(
         .map { estado -> estado?.let { armarPortalCliente(it, idCliente, hoy()) } }
         .stateIn(viewModelScope, SharingStarted.Eagerly, null)
 
+    // Error de la carga: sin datos, la pantalla ofrece "Reintentar" (null = sin error)
+    private val _errorCarga = MutableStateFlow<String?>(null)
+    val errorCarga: StateFlow<String?> = _errorCarga.asStateFlow()
+
     init {
-        ejecutar(MainViewModel.MENSAJE_CARGA_INICIAL, ERROR_CARGA) { resumenRepository.cargarDatosIniciales() }
+        ejecutar(MainViewModel.MENSAJE_CARGA_INICIAL, ERROR_CARGA, alFallar = ::marcarError) {
+            resumenRepository.cargarDatosIniciales()
+        }
     }
 
-    // Botón Actualizar: también reintenta la carga si falló
+    // Botón Actualizar y "Reintentar": también reintenta la carga si falló
     fun actualizar() {
-        ejecutar(MENSAJE_ACTUALIZAR, ERROR_CARGA) { resumenRepository.generarResumen() }
+        ejecutar(MENSAJE_ACTUALIZAR, ERROR_CARGA, alFallar = ::marcarError) {
+            _errorCarga.value = null
+            resumenRepository.generarResumen()
+        }
+    }
+
+    private fun marcarError() {
+        _errorCarga.value = ERROR_CARGA
     }
 
     companion object {
         const val MENSAJE_ACTUALIZAR = "Actualizando tus pedidos..."
-        const val ERROR_CARGA = "No se pudieron cargar tus pedidos. Intenta con el botón Actualizar."
+        const val ERROR_CARGA = "No se pudieron cargar tus pedidos."
     }
 }

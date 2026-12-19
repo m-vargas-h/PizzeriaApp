@@ -33,8 +33,18 @@ class MainViewModel(
         _filtroUsuarios.value = filtro
     }
 
+    // Error de la carga inicial: sin datos que mostrar, la pantalla ofrece "Reintentar" (null = sin error)
+    private val _errorCarga = MutableStateFlow<String?>(null)
+    val errorCarga: StateFlow<String?> = _errorCarga.asStateFlow()
+
     init {
-        ejecutar(MENSAJE_CARGA_INICIAL, ERROR_CARGA) {
+        cargarDatos()
+    }
+
+    // Carga inicial; también la usa el botón "Reintentar" de la pantalla de error
+    fun cargarDatos() {
+        ejecutar(MENSAJE_CARGA_INICIAL, ERROR_CARGA, alFallar = { _errorCarga.value = ERROR_CARGA }) {
+            _errorCarga.value = null
             resumenRepository.cargarDatosIniciales()
         }
     }
@@ -45,6 +55,7 @@ class MainViewModel(
     fun generarResumen() {
         ejecutar(MENSAJE_RESUMEN, ERROR_RESUMEN) {
             resumenRepository.generarResumen()
+            _errorCarga.value = null
         }
     }
 
@@ -63,10 +74,15 @@ class MainViewModel(
         publicarMensaje(MENSAJE_PEDIDO_ENTREGADO)
     }
 
+    // Errores que ocurren fuera de los ViewModels (por ejemplo, la Activity no encuentra una app para compartir)
+    fun informar(texto: String) {
+        publicarMensaje(texto)
+    }
+
     companion object {
         const val MENSAJE_CARGA_INICIAL = "Cargando datos..."
         const val MENSAJE_RESUMEN = "Generando resumen..."
-        const val ERROR_CARGA = "No se pudieron cargar los datos. Vuelve a Inicio desde el menú para reintentar."
+        const val ERROR_CARGA = "No se pudieron cargar los datos de la jornada."
         const val ERROR_RESUMEN = "No se pudo generar el resumen."
         const val MENSAJE_SINCRONIZACION = "Sincronizando pedidos..."
         const val ERROR_SINCRONIZACION = "No se pudieron sincronizar los pedidos."

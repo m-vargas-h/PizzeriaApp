@@ -14,9 +14,10 @@ object CompartirPedido {
 
     fun enlace(idPedido: Long): Uri = Uri.parse("$ESQUEMA://$HOST/$idPedido")
 
-    // Id del pedido que viene en el enlace; null si el enlace no es de la app o no trae un número
+    // Id del pedido que viene en el enlace; null si el enlace no es de la app o no trae un número positivo
+    // (pizzeriaapp://pedido/abc o pizzeriaapp://pedido/-5 muestran "El enlace no corresponde a un pedido")
     fun idDesdeEnlace(uri: Uri?): Long? =
-        uri?.takeIf { it.scheme == ESQUEMA && it.host == HOST }?.lastPathSegment?.toLongOrNull()
+        uri?.takeIf { it.scheme == ESQUEMA && it.host == HOST }?.lastPathSegment?.toLongOrNull()?.takeIf { it > 0 }
 
     // Intent implícito: ACTION_SEND con texto plano; el sistema ofrece las apps que pueden recibirlo
     // Si el cliente tiene correo válido, queda precargado como destinatario en las apps de correo

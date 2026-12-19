@@ -34,7 +34,13 @@ abstract class BaseViewModel : ViewModel() {
     // - Toda la operación (incluida la publicación del resultado) ocurre con el indicador visible
     // - CancellationException se relanza: es la forma normal en que se cancela una corrutina (viewModelScope)
     // - Cualquier otro error inesperado se convierte en un mensaje para el usuario, sin cerrar la app
-    protected fun ejecutar(mensajeCarga: String, mensajeError: String, operacion: suspend () -> Unit) {
+    // - alFallar: acción adicional ante el error (por ejemplo, mostrar la pantalla de error con "Reintentar")
+    protected fun ejecutar(
+        mensajeCarga: String,
+        mensajeError: String,
+        alFallar: () -> Unit = {},
+        operacion: suspend () -> Unit
+    ) {
         if (operacionEnCurso?.isActive == true) return
         operacionEnCurso = viewModelScope.launch {
             try {
@@ -43,6 +49,7 @@ abstract class BaseViewModel : ViewModel() {
                 throw e
             } catch (e: Exception) {
                 _mensaje.value = mensajeError
+                alFallar()
             }
         }
     }

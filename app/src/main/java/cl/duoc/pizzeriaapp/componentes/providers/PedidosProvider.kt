@@ -17,7 +17,7 @@ import kotlinx.coroutines.runBlocking
 class PedidosProvider : ContentProvider() {
 
     private val pedidoRepository by lazy {
-        (context!!.applicationContext as PizzeriaApplication).container.pedidoRepository
+        (contexto().applicationContext as PizzeriaApplication).container.pedidoRepository
     }
 
     // Los datos ya existen en AppContainer: no hay base de datos que abrir
@@ -48,9 +48,12 @@ class PedidosProvider : ContentProvider() {
             cursor.addRow(columnas.map { valores[it] })
         }
         // Quien observe esta URI recibe el aviso cuando se llama a notifyChange (EntregaService)
-        cursor.setNotificationUri(context!!.contentResolver, uri)
+        cursor.setNotificationUri(contexto().contentResolver, uri)
         return cursor
     }
+
+    // ContentProvider.requireContext() existe desde API 30 (minSdk 24): se valida el context con un mensaje claro
+    private fun contexto() = checkNotNull(context) { "PedidosProvider sin context: aún no se ha creado" }
 
     // Tipo MIME según la URI: lista de pedidos o un pedido
     override fun getType(uri: Uri): String = when (uriMatcher.match(uri)) {

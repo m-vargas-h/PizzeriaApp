@@ -128,4 +128,35 @@ class MainViewModelTest {
         assertEquals(2, viewModel.estado.value?.totalClientes)
         assertEquals("Wi-Fi conectado: 0 pedidos sincronizados", viewModel.mensaje.value)
     }
+
+    // --- Pantalla de error con reintento (manejo de errores, EFT) ---
+
+    @Test
+    fun `si la carga inicial falla se ofrece la pantalla de error`() = runTest(mainDispatcherRule.dispatcher) {
+        val viewModel = MainViewModel(FakeResumenRepository(fallar = true))
+        advanceUntilIdle()
+        assertEquals(MainViewModel.ERROR_CARGA, viewModel.errorCarga.value)
+    }
+
+    @Test
+    fun `reintentar despues del error carga los datos y quita el error`() = runTest(mainDispatcherRule.dispatcher) {
+        val repositorio = FakeResumenRepository(fallar = true)
+        val viewModel = MainViewModel(repositorio)
+        advanceUntilIdle()
+
+        repositorio.fallar = false
+        viewModel.cargarDatos()
+        advanceUntilIdle()
+
+        assertNull(viewModel.errorCarga.value)
+        assertEquals(1, viewModel.estado.value?.totalClientes)
+    }
+
+    @Test
+    fun `informar publica el mensaje para el Snackbar`() = runTest(mainDispatcherRule.dispatcher) {
+        val viewModel = MainViewModel(FakeResumenRepository())
+        advanceUntilIdle()
+        viewModel.informar("No hay una app disponible para compartir el pedido")
+        assertEquals("No hay una app disponible para compartir el pedido", viewModel.mensaje.value)
+    }
 }

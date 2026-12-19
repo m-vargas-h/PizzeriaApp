@@ -1,8 +1,10 @@
 package cl.duoc.pizzeriaapp
 
 import android.app.Activity
+import android.content.ActivityNotFoundException
 import android.content.Intent
 import android.os.Bundle
+import android.util.Log
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
@@ -22,6 +24,7 @@ import cl.duoc.pizzeriaapp.ui.viewmodel.ConsultaViewModel
 import cl.duoc.pizzeriaapp.ui.viewmodel.MainViewModel
 import cl.duoc.pizzeriaapp.ui.viewmodel.PizzeriaViewModelFactory
 import cl.duoc.pizzeriaapp.ui.viewmodel.RegistroViewModel
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -89,7 +92,9 @@ abstract class PizzeriaActivity : ComponentActivity() {
                     onPedidoEnCamino = { idPedido -> EntregaService.iniciar(this@PizzeriaActivity, idPedido) },
                     onExportarPedidos = ::exportarPedidos,
                     // Intent implícito: compartir los datos del pedido con otra app (correo, mensajería...)
-                    onCompartirPedido = { pedido -> startActivity(CompartirPedido.intent(pedido)) },
+                    onCompartirPedido = { pedido ->
+                        abrirOtraApp(CompartirPedido.intent(pedido), "No hay una app disponible para compartir el pedido")
+                    },
                     idPedidoSeleccionado = idPedidoSeleccionado,
                     onCerrarSesion = ::cerrarSesion
                 )
@@ -123,16 +128,35 @@ abstract class PizzeriaActivity : ComponentActivity() {
     }
 
     // Lee los pedidos desde PedidosProvider (fuera del hilo principal) y los comparte con un intent implícito
+    // Si la lectura falla (por ejemplo, el provider no responde) se informa en el Snackbar sin cerrar la app
     private fun exportarPedidos() {
         lifecycleScope.launch {
-            val csv = withContext(Dispatchers.IO) { ExportadorPedidos.leerComoCsv(contentResolver) }
+            val csv = try {
+                withContext(Dispatchers.IO) { ExportadorPedidos.leerComoCsv(contentResolver) }
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                Log.e(TAG, "Error al leer los pedidos para exportar", e)
+                mainViewModel.informar("No se pudieron leer los pedidos para exportarlos")
+                return@launch
+            }
             val envio = Intent(Intent.ACTION_SEND).apply {
                 type = "text/plain"
                 putExtra(Intent.EXTRA_SUBJECT, "Pedidos del día - PizzeriaApp")
                 putExtra(Intent.EXTRA_TEXT, csv)
             }
             // createChooser: el usuario elige la app (correo, mensajería, Drive...)
-            startActivity(Intent.createChooser(envio, "Exportar pedidos"))
+            abrirOtraApp(Intent.createChooser(envio, "Exportar pedidos"), "No hay una app disponible para exportar los pedidos")
+        }
+    }
+
+    // Intent implícito: si ninguna app puede recibirlo (ActivityNotFoundException), se avisa en vez de cerrar la app
+    private fun abrirOtraApp(intent: Intent, mensajeError: String) {
+        try {
+            startActivity(intent)
+        } catch (e: ActivityNotFoundException) {
+            Log.w(TAG, mensajeError, e)
+            mainViewModel.informar(mensajeError)
         }
     }
 
@@ -162,6 +186,10 @@ abstract class PizzeriaActivity : ComponentActivity() {
         startActivity(intent)
         // Entre Activities secundarias se reemplaza la actual: la pila queda Inicio -> pantalla elegida
         if (pantalla != Pantalla.INICIO) finish()
+    }
+
+    companion object {
+        private const val TAG = "PizzeriaActivity"
     }
 }
 
