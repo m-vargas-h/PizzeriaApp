@@ -47,12 +47,18 @@ data class EstadoPizzeria(
     // Pedido abierto desde el enlace de confirmación (null si el id no existe)
     fun buscarPedido(idPedido: Long): Pedido? = pedidos.find { it.idPedido == idPedido }
 
+    // Optimización: el historial se agrupa una sola vez por estado (by lazy) y no en cada tarjeta
+    // Con N pedidos y M eventos: de N recorridos completos (N x M) a un solo recorrido (M)
+    // by lazy en el cuerpo de la data class: no participa en equals/hashCode ni en copy
+    private val historialPorPedido: Map<Long?, List<EventoActividad>> by lazy { actividades.groupBy { it.idPedido } }
+    private val historialPorCliente: Map<Int?, List<EventoActividad>> by lazy { actividades.groupBy { it.idCliente } }
+
     // Seguimiento: línea de tiempo de un pedido (cronológica)
-    fun historialDePedido(idPedido: Long): List<EventoActividad> = actividades.filter { it.idPedido == idPedido }
+    fun historialDePedido(idPedido: Long): List<EventoActividad> = historialPorPedido[idPedido].orEmpty()
 
     // Historial de un cliente: sus datos y todos sus pedidos (también eliminados), el más reciente primero
     fun historialDeCliente(idCliente: Int): List<EventoActividad> =
-        actividades.filter { it.idCliente == idCliente }.asReversed()
+        historialPorCliente[idCliente].orEmpty().asReversed()
 
     fun pedidosDeCliente(idCliente: Int): List<Pedido> = pedidos.filter { it.cliente.id == idCliente }
 

@@ -9,6 +9,6 @@ class ProductoRepositoryImpl(private val fuente: FuenteDatosPizzeria) : Producto
         fuente.ejecutar(DEMORA_CATALOGO_MS) { it.registro.obtenerCatalogo() }
 
     companion object {
-        private const val DEMORA_CATALOGO_MS = 500L
+        private const val DEMORA_CATALOGO_MS = 300L
     }
 }

@@ -20,7 +20,7 @@ class ResumenRepositoryImpl(private val fuente: FuenteDatosPizzeria) : ResumenRe
     }
 
     companion object {
-        private const val DEMORA_CARGA_INICIAL_MS = 1500L
-        private const val DEMORA_RESUMEN_MS = 800L
+        private const val DEMORA_CARGA_INICIAL_MS = 1000L
+        private const val DEMORA_RESUMEN_MS = 500L
     }
 }

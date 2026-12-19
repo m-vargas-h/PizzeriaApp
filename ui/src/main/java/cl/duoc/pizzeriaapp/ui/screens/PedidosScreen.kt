@@ -156,7 +156,7 @@ fun PedidosScreen(
         }
         // key + animateItem: un pedido nuevo aparece con fade in y, al filtrar u ordenar,
         // las tarjetas se desplazan a su nueva posición en vez de saltar
-        items(visibles, key = { it.idPedido }) { pedido ->
+        items(visibles, key = { it.idPedido }, contentType = { "pedido" }) { pedido ->
             TarjetaPedido(
                 pedido = pedido,
                 estadoPedido = pedido.estado,

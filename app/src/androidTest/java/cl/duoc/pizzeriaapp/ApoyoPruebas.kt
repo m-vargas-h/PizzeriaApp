@@ -13,7 +13,7 @@ import org.junit.rules.TestRule
 
 // Apoyo común de las pruebas instrumentadas (DRY): esperas y permisos
 
-// Las operaciones del módulo :data tienen demoras simuladas (hasta 1,5 s)
+// Las operaciones del módulo :data tienen demoras simuladas (hasta 1 s)
 const val ESPERA_MS = 10_000L
 
 // substring = true: basta con que el texto esté contenido (mensajes con avisos agregados al final)

@@ -159,7 +159,7 @@ fun PortalClienteScreen(portal: DatosPortalCliente, modifier: Modifier = Modifie
             if (portal.enCurso.isEmpty()) {
                 item { Text("No tienes pedidos en curso.", style = MaterialTheme.typography.bodyMedium) }
             }
-            items(portal.enCurso, key = { it.idPedido }) { pedido ->
+            items(portal.enCurso, key = { it.idPedido }, contentType = { "pedido" }) { pedido ->
                 TarjetaPedidoCliente(
                     pedido = pedido,
                     estadoPedido = pedido.estado,
@@ -176,7 +176,7 @@ fun PortalClienteScreen(portal: DatosPortalCliente, modifier: Modifier = Modifie
             if (portal.anteriores.isEmpty()) {
                 item { Text("Aún no tienes pedidos finalizados.", style = MaterialTheme.typography.bodyMedium) }
             }
-            items(portal.anteriores, key = { it.idPedido }) { pedido ->
+            items(portal.anteriores, key = { it.idPedido }, contentType = { "pedido" }) { pedido ->
                 TarjetaPedidoCliente(
                     pedido = pedido,
                     estadoPedido = pedido.estado,

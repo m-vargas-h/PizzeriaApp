@@ -99,7 +99,7 @@ class PedidoRepositoryImpl(private val fuente: FuenteDatosPizzeria) : PedidoRepo
         }
 
     companion object {
-        private const val DEMORA_PEDIDO_MS = 1000L
-        private const val DEMORA_ACTUALIZACION_MS = 600L
+        private const val DEMORA_PEDIDO_MS = 600L
+        private const val DEMORA_ACTUALIZACION_MS = 300L
     }
 }

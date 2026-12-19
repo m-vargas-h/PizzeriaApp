@@ -57,6 +57,6 @@ class ClienteRepositoryImpl(private val fuente: FuenteDatosPizzeria) : ClienteRe
         }
 
     companion object {
-        private const val DEMORA_REGISTRO_MS = 600L
+        private const val DEMORA_REGISTRO_MS = 400L
     }
 }

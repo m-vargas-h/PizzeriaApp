@@ -6,6 +6,7 @@ import android.net.Uri
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.junit4.createEmptyComposeRule
 import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.performScrollTo
 import androidx.test.core.app.ActivityScenario
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
@@ -33,7 +34,8 @@ class ConfirmacionPedidoUiTest {
         abrirEnlace("pizzeriaapp://pedido/1001").use {
             composeRule.esperarTexto("Pedido #1001")
             composeRule.onNodeWithText("Juan Pérez").assertIsDisplayed()
-            composeRule.onNodeWithText("Compartir pedido").assertIsDisplayed()
+            // El botón queda bajo la sección Seguimiento: se desplaza la pantalla hasta él
+            composeRule.onNodeWithText("Compartir pedido").performScrollTo().assertIsDisplayed()
         }
     }
 

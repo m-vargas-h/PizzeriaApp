@@ -26,14 +26,21 @@ android {
 
     // JaCoCo (retroalimentación semana 7): cobertura de las pruebas unitarias de los ViewModels
     // Reporte: ./gradlew :ui:createDebugUnitTestCoverageReport -> ui/build/reports/coverage/test/debug/index.html
+    // enableAndroidTestCoverage: las pruebas instrumentadas de app también miden las clases de :ui
     buildTypes {
         debug {
             enableUnitTestCoverage = true
+            enableAndroidTestCoverage = true
         }
     }
     testCoverage {
         jacocoVersion = libs.versions.jacoco.get()
     }
+}
+
+// Optimización: clases inmutables de :data declaradas estables para el compilador de Compose
+composeCompiler {
+    stabilityConfigurationFiles.add(rootProject.layout.projectDirectory.file("compose_estabilidad.conf"))
 }
 
 dependencies {

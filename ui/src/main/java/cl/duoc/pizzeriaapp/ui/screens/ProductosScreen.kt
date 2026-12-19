@@ -68,10 +68,10 @@ fun ProductosScreen(
         }
         // Organización por categorías: un encabezado por categoría y sus productos debajo
         grupos.forEach { (categoria, productosCategoria) ->
-            item(key = "categoria_${categoria.name}") {
+            item(key = "categoria_${categoria.name}", contentType = "categoria") {
                 EncabezadoCategoria(categoria, productosCategoria.size, Modifier.animateItem())
             }
-            items(productosCategoria, key = { "producto_${it.producto.nombre}" }) { item ->
+            items(productosCategoria, key = { "producto_${it.producto.nombre}" }, contentType = { "producto" }) { item ->
                 TarjetaProducto(item.producto, item.aplicaPromocion, promocionHoy?.let { "${it.nombre} (-${it.porcentaje}%)" }, Modifier.animateItem())
             }
         }

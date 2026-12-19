@@ -34,7 +34,9 @@ class ClientesUiTest {
         // RegistroViewModel publica el mensaje y la vista lo muestra en el Snackbar
         composeRule.esperarTexto("Cliente registrado: Camila Torres", substring = true)
 
-        // MainViewModel refresca el estado: el cliente aparece en el listado de usuarios
+        // El estado llega por StateFlow y el cliente queda al final del listado (fuera de la pantalla):
+        // la búsqueda lo deja visible al inicio de la lista
+        composeRule.onNodeWithText("Buscar usuarios").performTextInput("Camila Torres")
         composeRule.esperarTexto("Cliente: Camila Torres", substring = true)
     }
 

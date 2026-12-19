@@ -100,7 +100,11 @@ fun ClientesScreen(
             }
         }
         // key + animateItem: al filtrar u ordenar, las filas se desplazan suavemente a su nueva posición
-        items(visibles, key = { usuario -> if (usuario is Cliente) "c${usuario.id}" else "r${usuario.nombre}" }) { usuario ->
+        items(
+            visibles,
+            key = { usuario -> if (usuario is Cliente) "c${usuario.id}" else "r${usuario.nombre}" },
+            contentType = { "usuario" }
+        ) { usuario ->
             // Textos calculados aquí: Cliente cambia por dentro al editarse (mismo objeto), y con strong skipping
             // la fila solo se vuelve a dibujar si cambia alguno de sus parámetros
             FilaUsuario(
